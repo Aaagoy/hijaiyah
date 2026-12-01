@@ -5,11 +5,13 @@ import { useActionState } from "react";
 import { btn, field } from "@/components/ui";
 import { signUp, type AuthState } from "../actions";
 import { AuthCard, FieldError } from "../auth-card";
+import { GoogleLogin } from "../google-button";
 
 export default function DaftarPage() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   return (
     <AuthCard title="Buat akun" subtitle="Gratis. Progres belajarmu tersimpan di akun ini.">
+      {!state.success && <GoogleLogin />}
       {state.success ? (
         <p className="rounded-xl bg-brand-50 p-4 text-brand-700">{state.success}</p>
       ) : (

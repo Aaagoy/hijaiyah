@@ -9,10 +9,14 @@ interface SignupData {
   user: { identities?: unknown[] | null } | null;
 }
 
+// Accounts that have used Google have no password, so both messages mention the Google button.
+const EMAIL_TAKEN = "Email ini sudah terdaftar. Silakan masuk, atau pakai tombol Google kalau pernah masuk lewat Google.";
+const WRONG_LOGIN = "Email atau password salah. Kalau pernah masuk lewat Google, pakai tombol Google.";
+
 /** Translate an auth error message from Supabase into Indonesian copy. */
 export function translateAuthError(message: string): string {
-  if (/already registered/i.test(message)) return "Email ini sudah terdaftar. Silakan masuk.";
-  if (/invalid login credentials/i.test(message)) return "Email atau password salah.";
+  if (/already registered/i.test(message)) return EMAIL_TAKEN;
+  if (/invalid login credentials/i.test(message)) return WRONG_LOGIN;
   if (/email not confirmed/i.test(message)) return "Email belum dikonfirmasi. Cek kotak masuk email kamu.";
   if (/rate limit/i.test(message)) return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
   if (/password/i.test(message)) return "Password ditolak: terlalu pendek atau terlalu mudah ditebak. Gunakan password lain.";
@@ -33,7 +37,7 @@ export function signupOutcome(data: SignupData | null, error: { message: string 
   }
   // With email confirmation on, an already-registered email returns a user without identities.
   if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    return { kind: "error", message: "Email ini sudah terdaftar. Silakan masuk." };
+    return { kind: "error", message: EMAIL_TAKEN };
   }
   return data?.session ? { kind: "session" } : { kind: "confirm" };
 }

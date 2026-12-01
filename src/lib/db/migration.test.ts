@@ -6,7 +6,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 const SUPABASE_STUBS = `
   create role anon; create role authenticated; create role service_role;
   create schema auth;
-  create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+  create table auth.users (id uuid primary key, email text, encrypted_password text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade);
+  create table auth.refresh_tokens (id bigserial primary key, session_id uuid references auth.sessions(id) on delete cascade);
+  create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade);
+  -- Supabase Auth writes as this role: it has no rights on the app's own tables.
+  create role supabase_auth_admin;
+  grant usage on schema auth to supabase_auth_admin;
+  grant select, insert, update on auth.users to supabase_auth_admin;
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   create schema storage;
@@ -260,5 +267,193 @@ describe("0006 tester flag", () => {
   it("cannot be switched on by signed-in users themselves", async () => {
     const can = await db.query<{ ok: boolean }>("select has_column_privilege('authenticated', 'public.profiles', 'is_tester', 'update') as ok");
     expect(can.rows[0].ok).toBe(false);
+  });
+});
+
+describe("0007 Google login", () => {
+  let counter = 0;
+  const newId = () => `70000000-0000-0000-0000-${String(++counter).padStart(12, "0")}`;
+  const usernameOf = async (id: string) =>
+    (await db.query<{ username: string }>("select username from public.profiles where id = $1", [id])).rows[0]?.username;
+
+  /** What Supabase Auth inserts for a first Google login: no username in the metadata. */
+  async function googleSignup(email: string | null, id = newId()) {
+    await db.query("insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3, $4)", [
+      id,
+      email,
+      { provider: "google", providers: ["google"] },
+      { full_name: "Nama Dari Google", email },
+    ]);
+    return id;
+  }
+
+  async function emailSignup(email: string, username: string) {
+    const id = newId();
+    await db.query(
+      "insert into auth.users (id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) values ($1, $2, 'old-hash', $3, $4)",
+      [id, email, { provider: "email", providers: ["email"] }, { username }],
+    );
+    return id;
+  }
+
+  async function openSession(userId: string) {
+    const session = await db.query<{ id: string }>("insert into auth.sessions (user_id) values ($1) returning id", [userId]);
+    await db.query("insert into auth.refresh_tokens (session_id) values ($1)", [session.rows[0].id]);
+    await db.query("insert into auth.one_time_tokens (user_id) values ($1)", [userId]);
+  }
+
+  const setProviders = (userId: string, providers: string[]) =>
+    db.query("update auth.users set raw_app_meta_data = $2 where id = $1", [userId, { provider: providers[0], providers }]);
+
+  async function access(userId: string) {
+    const res = await db.query<{ password: string | null; sessions: number; refresh: number; tokens: number }>(
+      `select u.encrypted_password as password,
+        (select count(*)::int from auth.sessions s where s.user_id = u.id) as sessions,
+        (select count(*)::int from auth.refresh_tokens r join auth.sessions s on s.id = r.session_id where s.user_id = u.id) as refresh,
+        (select count(*)::int from auth.one_time_tokens t where t.user_id = u.id) as tokens
+       from auth.users u where u.id = $1`,
+      [userId],
+    );
+    return res.rows[0];
+  }
+
+  const KEPT = { password: "old-hash", sessions: 1, refresh: 1, tokens: 1 };
+  const REVOKED = { password: null, sessions: 0, refresh: 0, tokens: 0 };
+
+  describe("default username from the email", () => {
+    it.each([
+      ["replaces dots and lower-cases", "Ahmad.Yusuf99@gmail.com", "ahmad_yusuf99"],
+      ["drops a +tag", "fatimah+belajar@gmail.com", "fatimah"],
+      ["trims separators at both ends", ".-hasan-.@contoh.com", "hasan"],
+      ["cuts long names to 20 characters", "abcdefghijklmnopqrstuvwxyz@gmail.com", "abcdefghijklmnopqrst"],
+      ["prefixes names that are too short", "ab@contoh.com", "pelajar_ab"],
+      ["copes with a name without usable characters", "...@contoh.com", "pelajar"],
+    ])("%s", async (_name, email, expected) => {
+      expect(await usernameOf(await googleSignup(email))).toBe(expected);
+    });
+
+    it("still creates a profile when there is no email", async () => {
+      expect(await usernameOf(await googleSignup(null))).toMatch(/^pelajar(_\d+)?$/);
+    });
+
+    it("numbers a username that is already taken", async () => {
+      expect(await usernameOf(await googleSignup("ibrahim@gmail.com"))).toBe("ibrahim");
+      expect(await usernameOf(await googleSignup("ibrahim@contoh.com"))).toBe("ibrahim_2");
+      expect(await usernameOf(await googleSignup("ibrahim@lain.com"))).toBe("ibrahim_3");
+    });
+
+    it("keeps a numbered username within 20 characters", async () => {
+      await googleSignup("zyxwvutsrqponmlkjihg@gmail.com");
+      expect(await usernameOf(await googleSignup("zyxwvutsrqponmlkjihg@contoh.com"))).toBe("zyxwvutsrqponmlkji_2");
+    });
+
+    it("falls back to the user id when every numbered name is taken", async () => {
+      await emailSignup("ramai1@contoh.com", "ramai");
+      for (let n = 2; n <= 99; n++) await emailSignup(`ramai${n}@contoh.com`, `ramai_${n}`);
+      const id = await googleSignup("ramai@gmail.com", "7abcdef0-1234-4000-8000-000000000001");
+      expect(await usernameOf(id)).toBe("pelajar_7abcdef01234");
+    });
+  });
+
+  describe("email signup", () => {
+    it("keeps the chosen username", async () => {
+      expect(await usernameOf(await emailSignup("alamat.email@contoh.com", "Nama Pilihan"))).toBe("nama pilihan");
+    });
+
+    it("still rejects a chosen username that is taken", async () => {
+      await emailSignup("satu@contoh.com", "nama dipakai");
+      await expect(emailSignup("dua@contoh.com", "Nama Dipakai")).rejects.toThrow(/unique/);
+    });
+  });
+
+  describe("linking Google to an existing email account", () => {
+    it("removes the old password, sessions and pending tokens", async () => {
+      const id = await emailSignup("korban@gmail.com", "korban");
+      await openSession(id);
+      expect(await access(id)).toEqual(KEPT);
+      await setProviders(id, ["email", "google"]);
+      expect(await access(id)).toEqual(REVOKED);
+    });
+
+    it("works with the limited role Supabase Auth uses", async () => {
+      const id = await emailSignup("peran@gmail.com", "peran auth");
+      await openSession(id);
+      await db.exec("set role supabase_auth_admin");
+      try {
+        await setProviders(id, ["email", "google"]);
+      } finally {
+        await db.exec("reset role");
+      }
+      expect(await access(id)).toEqual(REVOKED);
+    });
+
+    it("keeps the profile and progress", async () => {
+      const id = await emailSignup("rajin@gmail.com", "rajin belajar");
+      await db.query("update public.profiles set xp = 40, avatar = 'huruf:ba' where id = $1", [id]);
+      await db.query("insert into public.item_progress (user_id, item_id, best_stars) values ($1, $2, 3)", [id, itemIds[0]]);
+      await setProviders(id, ["email", "google"]);
+      const profile = await db.query("select username, xp, avatar from public.profiles where id = $1", [id]);
+      expect(profile.rows).toEqual([{ username: "rajin belajar", xp: 40, avatar: "huruf:ba" }]);
+      const progress = await db.query("select best_stars from public.item_progress where user_id = $1", [id]);
+      expect(progress.rows).toEqual([{ best_stars: 3 }]);
+    });
+
+    it("does not touch other users", async () => {
+      const other = await emailSignup("tetangga@contoh.com", "tetangga");
+      await openSession(other);
+      const id = await emailSignup("gabung@gmail.com", "gabung");
+      await setProviders(id, ["email", "google"]);
+      expect(await access(other)).toEqual(KEPT);
+    });
+
+    it("does nothing on a metadata change that does not add Google", async () => {
+      const id = await emailSignup("biasa@contoh.com", "biasa");
+      await openSession(id);
+      await setProviders(id, ["email"]);
+      await setProviders(id, ["email", "github"]);
+      expect(await access(id)).toEqual(KEPT);
+    });
+
+    it("keeps active sessions on later Google logins", async () => {
+      const id = await emailSignup("sering@gmail.com", "sering masuk");
+      await setProviders(id, ["email", "google"]);
+      await openSession(id);
+      await setProviders(id, ["email", "google"]);
+      expect(await access(id)).toEqual({ password: null, sessions: 1, refresh: 1, tokens: 1 });
+    });
+
+    it("keeps the session of an account created with Google", async () => {
+      const id = await googleSignup("baru.google@gmail.com");
+      await openSession(id);
+      await setProviders(id, ["google"]);
+      expect(await access(id)).toEqual({ password: null, sessions: 1, refresh: 1, tokens: 1 });
+    });
+  });
+
+  it("stops before changing anything when the auth tables cannot be cleaned up", async () => {
+    const fresh = new PGlite();
+    await fresh.exec(SUPABASE_STUBS);
+    for (const file of readdirSync("supabase/migrations").sort().filter((f) => f < "0007")) {
+      await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+    }
+    const migration = readFileSync("supabase/migrations/0007_google_login.sql", "utf8");
+    await fresh.exec(`
+      create role terbatas;
+      grant usage on schema auth to terbatas;
+      grant select on auth.sessions, auth.one_time_tokens to terbatas;
+      set role terbatas;
+    `);
+    await expect(fresh.exec(migration)).rejects.toThrow(/auth\.sessions/);
+    await fresh.exec("reset role");
+    const triggers = await fresh.query("select 1 from pg_trigger where tgname = 'on_google_linked'");
+    expect(triggers.rows).toEqual([]);
+    await fresh.close();
+  });
+
+  it("does not let API users call the trigger function", async () => {
+    for (const role of ["anon", "authenticated"]) {
+      const can = await db.query<{ ok: boolean }>("select has_function_privilege($1, 'public.secure_google_link()', 'execute') as ok", [role]);
+      expect(can.rows[0].ok, role).toBe(false);
+    }
   });
 });

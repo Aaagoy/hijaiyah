@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
 import { btn, field } from "@/components/ui";
+import { loginNotice } from "@/lib/auth/login-notice";
 import { signIn, type AuthState } from "../actions";
 import { AuthCard } from "../auth-card";
+import { GoogleLogin } from "../google-button";
 
-function ConfirmNotice() {
-  const failed = useSearchParams().get("konfirmasi") === "gagal";
-  return failed ? (
-    <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-      Tautan konfirmasi tidak valid atau sudah kedaluwarsa.
+function LoginNotice() {
+  const params = useSearchParams();
+  const notice = loginNotice({ konfirmasi: params.get("konfirmasi"), google: params.get("google") });
+  return notice ? (
+    <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+      {notice}
     </p>
   ) : null;
 }
@@ -21,8 +24,9 @@ export default function MasukPage() {
   return (
     <AuthCard title="Masuk" subtitle="Lanjutkan belajar dari terakhir kali.">
       <Suspense>
-        <ConfirmNotice />
+        <LoginNotice />
       </Suspense>
+      <GoogleLogin />
       <form action={action} className="space-y-4">
         <div>
           <label htmlFor="email" className="mb-1 block font-semibold">Email</label>

@@ -11,7 +11,13 @@ describe("signupOutcome", () => {
   it("reports an already registered email (Supabase returns no identities)", () => {
     expect(signupOutcome({ session: null, user: { identities: [] } }, null)).toEqual({
       kind: "error",
-      message: "Email ini sudah terdaftar. Silakan masuk.",
+      message: "Email ini sudah terdaftar. Silakan masuk, atau pakai tombol Google kalau pernah masuk lewat Google.",
+    });
+  });
+  it("says the same when Supabase reports the email as registered", () => {
+    expect(signupOutcome(null, { message: "User already registered" })).toEqual({
+      kind: "error",
+      message: "Email ini sudah terdaftar. Silakan masuk, atau pakai tombol Google kalau pernah masuk lewat Google.",
     });
   });
   it("reports a username taken in a race as a username error", () => {
@@ -28,6 +34,11 @@ describe("signupOutcome", () => {
 });
 
 describe("translateAuthError", () => {
+  it("points people who used Google before to the Google button", () => {
+    expect(translateAuthError("Invalid login credentials")).toBe(
+      "Email atau password salah. Kalau pernah masuk lewat Google, pakai tombol Google.",
+    );
+  });
   it("explains a password rejected by the project's password policy", () => {
     expect(translateAuthError("Password should be at least 6 characters.")).toMatch(/Password/);
     expect(translateAuthError("Password is known to be weak and easy to guess, please choose a different one.")).toMatch(/Password/);

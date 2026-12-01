@@ -58,6 +58,25 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   redirect("/belajar");
 }
 
+/** Log in or sign up with Google; the browser comes back through /auth/callback. */
+export async function signInWithGoogle() {
+  const supabase = await createClient();
+  const origin = (await headers()).get("origin") ?? "";
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${origin}/auth/callback`,
+      // Always ask which account to use: phones are often shared.
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error || !data.url) {
+    console.error("signInWithOAuth failed:", error?.message ?? "no url returned");
+    redirect("/masuk?google=gagal");
+  }
+  redirect(data.url);
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
