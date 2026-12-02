@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 /** Minimal stand-ins for the Supabase-provided auth and storage schemas. */
 const SUPABASE_STUBS = `
   create role anon; create role authenticated; create role service_role;
+  -- Like Supabase: new functions in public are executable by the API roles unless a migration revokes it.
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
   create schema auth;
   create table auth.users (id uuid primary key, email text, encrypted_password text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
   create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade);
@@ -36,6 +38,25 @@ async function complete(stars: number[]) {
     [sublevelId, JSON.stringify(map)],
   );
   return res.rows[0];
+}
+
+/** Clear the 7-day change limits (0009), so a test may rename or upload again. */
+async function resetCooldowns(id: string) {
+  await db.query(
+    "update public.profiles set username_changed_at = null, display_name_changed_at = null, photo_uploaded_at = null where id = $1",
+    [id],
+  );
+}
+
+/** A separate database migrated up to 0008, seeded, then migrated from 0009 on: for rows made before 0009. */
+async function migrateAround0009(seed: (old: PGlite) => Promise<void>) {
+  const fresh = new PGlite();
+  await fresh.exec(SUPABASE_STUBS);
+  const files = readdirSync("supabase/migrations").sort();
+  for (const file of files.filter((f) => f < "0009")) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  await seed(fresh);
+  for (const file of files.filter((f) => f >= "0009")) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  return fresh;
 }
 
 beforeAll(async () => {
@@ -90,14 +111,16 @@ describe("table privileges (new Supabase projects grant nothing by default)", ()
 });
 
 describe("0001_init migration", () => {
-  it("creates a lower-cased profile on signup", async () => {
+  it("creates a profile that keeps the capitals of the chosen username", async () => {
     const res = await db.query<{ username: string; xp: number }>("select username, xp from public.profiles");
-    expect(res.rows).toEqual([{ username: "ahmad_23", xp: 0 }]);
+    expect(res.rows).toEqual([{ username: "Ahmad_23", xp: 0 }]);
   });
 
-  it("reports usernames as taken case-insensitively", async () => {
-    const res = await db.query<{ ok: boolean }>("select public.username_available('AHMAD_23') as ok");
-    expect(res.rows[0].ok).toBe(false);
+  it("reports a username as taken only when the capitals match exactly", async () => {
+    const res = await db.query<{ same: boolean; other_case: boolean }>(
+      "select public.username_available('Ahmad_23') as same, public.username_available('AHMAD_23') as other_case",
+    );
+    expect(res.rows[0]).toEqual({ same: false, other_case: true });
   });
 
   it("awards 10 XP per star on the first completion", async () => {
@@ -182,7 +205,10 @@ describe("0004 profile edit", () => {
   const OTHER = "22222222-2222-2222-2222-222222222222";
   const avatar = async () =>
     (await db.query<{ avatar: string | null }>("select avatar from public.profiles where id = $1", [USER])).rows[0].avatar;
-  const rename = (name: string) => db.query<{ update_username: string }>("select public.update_username($1)", [name]);
+  const rename = async (name: string) => {
+    await resetCooldowns(USER);
+    return db.query<{ update_username: string }>("select public.update_username($1)", [name]);
+  };
   const setAvatar = (value: string) => db.query("select public.set_avatar($1)", [value]);
 
   beforeAll(async () => {
@@ -193,12 +219,12 @@ describe("0004 profile edit", () => {
     expect(await avatar()).toBeNull();
   });
 
-  it("renames to a lower-cased username", async () => {
-    expect((await rename("Ahmad_Baru")).rows[0].update_username).toBe("ahmad_baru");
+  it("renames to a username with capitals", async () => {
+    expect((await rename("Ahmad_Baru")).rows[0].update_username).toBe("Ahmad_Baru");
   });
 
   it("accepts saving the user's own current username again", async () => {
-    expect((await rename("ahmad_baru")).rows[0].update_username).toBe("ahmad_baru");
+    expect((await rename("Ahmad_Baru")).rows[0].update_username).toBe("Ahmad_Baru");
   });
 
   it("rejects a username another user has", async () => {
@@ -214,13 +240,16 @@ describe("0004 profile edit", () => {
     expect(await avatar()).toBe("huruf:ba");
   });
 
-  it("saves a photo stored in the user's own folder", async () => {
+  it("saves an uploaded photo, which the user can then pick as the avatar", async () => {
+    await db.query("select public.set_photo($1)", [`${USER}/1.webp`]);
+    await setAvatar("huruf:ba");
     await setAvatar(`foto:${USER}/1.webp`);
     expect(await avatar()).toBe(`foto:${USER}/1.webp`);
   });
 
-  it("rejects unknown letters and photos in someone else's folder", async () => {
+  it("rejects unknown letters, and photos other than the saved one", async () => {
     await expect(setAvatar("huruf:xx")).rejects.toThrow(/avatar_invalid/);
+    await expect(setAvatar(`foto:${USER}/2.webp`)).rejects.toThrow(/avatar_invalid/);
     await expect(setAvatar(`foto:${OTHER}/1.webp`)).rejects.toThrow(/avatar_invalid/);
     await expect(setAvatar(`foto:${USER}/../x.webp`)).rejects.toThrow(/avatar_invalid/);
   });
@@ -238,10 +267,13 @@ describe("0004 profile edit", () => {
 });
 
 describe("0005 usernames with spaces", () => {
-  const rename = (name: string) => db.query<{ update_username: string }>("select public.update_username($1)", [name]);
+  const rename = async (name: string) => {
+    await resetCooldowns(USER);
+    return db.query<{ update_username: string }>("select public.update_username($1)", [name]);
+  };
 
   it("accepts single spaces between words, up to 20 characters", async () => {
-    expect((await rename("Ahmad  Yusuf ")).rows[0].update_username).toBe("ahmad yusuf");
+    expect((await rename("Ahmad  Yusuf ")).rows[0].update_username).toBe("Ahmad Yusuf");
     expect((await rename("abcdefghi abcdefghij")).rows[0].update_username).toBe("abcdefghi abcdefghij");
   });
 
@@ -254,7 +286,7 @@ describe("0005 usernames with spaces", () => {
     const id = "33333333-3333-3333-3333-333333333333";
     await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username: "Siti  Aisyah" }]);
     const row = await db.query<{ username: string }>("select username from public.profiles where id = $1", [id]);
-    expect(row.rows[0].username).toBe("siti aisyah");
+    expect(row.rows[0].username).toBe("Siti Aisyah");
   });
 });
 
@@ -356,13 +388,13 @@ describe("0007 Google login", () => {
   });
 
   describe("email signup", () => {
-    it("keeps the chosen username", async () => {
-      expect(await usernameOf(await emailSignup("alamat.email@contoh.com", "Nama Pilihan"))).toBe("nama pilihan");
+    it("keeps the chosen username, capitals included", async () => {
+      expect(await usernameOf(await emailSignup("alamat.email@contoh.com", "Nama Pilihan"))).toBe("Nama Pilihan");
     });
 
     it("still rejects a chosen username that is taken", async () => {
       await emailSignup("satu@contoh.com", "nama dipakai");
-      await expect(emailSignup("dua@contoh.com", "Nama Dipakai")).rejects.toThrow(/unique/);
+      await expect(emailSignup("dua@contoh.com", "nama dipakai")).rejects.toThrow(/unique/);
     });
   });
 
@@ -430,6 +462,64 @@ describe("0007 Google login", () => {
     });
   });
 
+  describe("creating a password again (0008)", () => {
+    /** Ask has_password() as a signed-in user, the way the app does. */
+    async function hasPassword(userId: string) {
+      await db.query("select set_config('test.uid', $1, false)", [userId]);
+      await db.exec("set role authenticated");
+      try {
+        return (await db.query<{ ok: boolean }>("select public.has_password() as ok")).rows[0].ok;
+      } finally {
+        await db.exec("reset role");
+        await db.query("select set_config('test.uid', $1, false)", [USER]);
+      }
+    }
+    const setPassword = (userId: string, hash: string) =>
+      db.query("update auth.users set encrypted_password = $2 where id = $1", [userId, hash]);
+
+    it("reports a password for an email account until Google is linked", async () => {
+      const id = await emailSignup("status@gmail.com", "status sandi");
+      expect(await hasPassword(id)).toBe(true);
+      await setProviders(id, ["email", "google"]);
+      expect(await hasPassword(id)).toBe(false);
+    });
+
+    it("reports no password for an account created with Google", async () => {
+      const id = await googleSignup("tanpa.sandi@gmail.com");
+      expect(await hasPassword(id)).toBe(false);
+      await setPassword(id, "");
+      expect(await hasPassword(id)).toBe(false);
+    });
+
+    it("only looks at the caller's own account", async () => {
+      await emailSignup("punya.sandi@contoh.com", "punya sandi");
+      expect(await hasPassword(await googleSignup("lain.sandi@gmail.com"))).toBe(false);
+    });
+
+    it("keeps the new password of a linked account on later Google logins", async () => {
+      const id = await emailSignup("sandi.baru@gmail.com", "sandi baru");
+      await setProviders(id, ["email", "google"]);
+      await setPassword(id, "new-hash");
+      await setProviders(id, ["email", "google"]);
+      expect((await access(id)).password).toBe("new-hash");
+      expect(await hasPassword(id)).toBe(true);
+    });
+
+    it("keeps the first password of an account created with Google when the email login is added", async () => {
+      const id = await googleSignup("sandi.pertama@gmail.com");
+      await setPassword(id, "first-hash");
+      await setProviders(id, ["google", "email"]);
+      expect((await access(id)).password).toBe("first-hash");
+    });
+
+    it("can only be called by signed-in users", async () => {
+      const can = async (role: string) =>
+        (await db.query<{ ok: boolean }>("select has_function_privilege($1, 'public.has_password()', 'execute') as ok", [role])).rows[0].ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+    });
+  });
+
   it("stops before changing anything when the auth tables cannot be cleaned up", async () => {
     const fresh = new PGlite();
     await fresh.exec(SUPABASE_STUBS);
@@ -454,6 +544,363 @@ describe("0007 Google login", () => {
     for (const role of ["anon", "authenticated"]) {
       const can = await db.query<{ ok: boolean }>("select has_function_privilege($1, 'public.secure_google_link()', 'execute') as ok", [role]);
       expect(can.rows[0].ok, role).toBe(false);
+    }
+  });
+});
+
+describe("0009 names", () => {
+  let counter = 0;
+  const newId = () => `90000000-0000-0000-0000-${String(++counter).padStart(12, "0")}`;
+
+  // Invisible characters, spelled by code point so the source stays readable.
+  const ZWJ = String.fromCodePoint(0x200d); // zero-width joiner
+  const VS16 = String.fromCodePoint(0xfe0f); // emoji variation selector
+  const RLO = String.fromCodePoint(0x202e); // right-to-left override: flips the text after it
+  const ZWSP = String.fromCodePoint(0x200b); // zero-width space
+  const HANGUL_FILLER = String.fromCodePoint(0x3164); // renders as an empty box or nothing
+
+  /** Sign up like Supabase Auth does: email signups send a username, Google signups do not. */
+  async function signUp(metadata: { username?: string }, email: string | null = null) {
+    const id = newId();
+    await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, email, metadata]);
+    return id;
+  }
+
+  const names = async (id: string) =>
+    (await db.query<{ username: string; display_name: string }>("select username, display_name from public.profiles where id = $1", [id]))
+      .rows[0];
+
+  /** Call update_display_name as that user, then switch auth.uid() back to USER. */
+  async function setDisplayName(id: string, name: string) {
+    await db.query("select set_config('test.uid', $1, false)", [id]);
+    try {
+      return (await db.query<{ update_display_name: string }>("select public.update_display_name($1)", [name])).rows[0]
+        .update_display_name;
+    } finally {
+      await db.query("select set_config('test.uid', $1, false)", [USER]);
+    }
+  }
+
+  it("lets usernames that differ only in capitals belong to two accounts", async () => {
+    const upper = await signUp({ username: "Ahmad" });
+    const lower = await signUp({ username: "ahmad" });
+    expect((await names(upper)).username).toBe("Ahmad");
+    expect((await names(lower)).username).toBe("ahmad");
+  });
+
+  it("starts the display name as the username for email and Google signups", async () => {
+    expect(await names(await signUp({ username: "Siti  Rahma" }))).toEqual({ username: "Siti Rahma", display_name: "Siti Rahma" });
+    expect(await names(await signUp({}, "fatimah.zahra@gmail.com"))).toEqual({
+      username: "fatimah_zahra",
+      display_name: "fatimah_zahra",
+    });
+  });
+
+  it("copies the username into the display name of accounts made before 0009", async () => {
+    const id = newId();
+    const fresh = await migrateAround0009(async (old) => {
+      await old.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username: "akun lama" }]);
+    });
+    const row = await fresh.query<{ display_name: string }>("select display_name from public.profiles where id = $1", [id]);
+    expect(row.rows).toEqual([{ display_name: "akun lama" }]);
+    await fresh.close();
+  });
+
+  it("saves a display name with emoji, collapsing the spaces around it", async () => {
+    const id = await signUp({ username: "emoji satu" });
+    expect(await setDisplayName(id, "  Ahmad \t 😎 ")).toBe("Ahmad 😎");
+    expect((await names(id)).display_name).toBe("Ahmad 😎");
+  });
+
+  it("accepts emoji sequences: families, flags, skin tones and keycaps", async () => {
+    const id = await signUp({ username: "emoji dua" });
+    expect(await setDisplayName(id, "👨‍👩‍👧 🇮🇩 👍🏽 1️⃣")).toBe("👨‍👩‍👧 🇮🇩 👍🏽 1️⃣");
+  });
+
+  it("rejects blank, invisible, direction-flipping and overlong display names", async () => {
+    const id = await signUp({ username: "nama aman" });
+    for (const bad of ["", "   ", ZWJ + VS16, `a${RLO}b`, `a${ZWSP}b`, HANGUL_FILLER, "x".repeat(65)]) {
+      await expect(setDisplayName(id, bad), JSON.stringify(bad)).rejects.toThrow(/display_name_invalid/);
+    }
+    expect((await names(id)).display_name).toBe("nama aman");
+  });
+
+  it("finds the login email for a username, capitals included", async () => {
+    await signUp({ username: "Login_Satu" }, "login.satu@contoh.com");
+    const email = async (username: string) =>
+      (await db.query<{ email: string | null }>("select public.login_email($1) as email", [username])).rows[0].email;
+    expect(await email("Login_Satu")).toBe("login.satu@contoh.com");
+    expect(await email("  Login_Satu ")).toBe("login.satu@contoh.com");
+    expect(await email("login_satu")).toBeNull();
+  });
+
+  it("lets only the service role look up login emails", async () => {
+    const can = async (role: string) =>
+      (await db.query<{ ok: boolean }>("select has_function_privilege($1, 'public.login_email(text)', 'execute') as ok", [role]))
+        .rows[0].ok;
+    expect(await can("anon")).toBe(false);
+    expect(await can("authenticated")).toBe(false);
+    expect(await can("service_role")).toBe(true);
+  });
+});
+
+describe("0009 cooldowns and saved photo", () => {
+  let counter = 0;
+  async function newUser(username: string) {
+    const id = `90000000-0000-0000-0001-${String(++counter).padStart(12, "0")}`;
+    await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username }]);
+    return id;
+  }
+
+  /** Run a query as that signed-in user (auth.uid()), then switch back to USER. */
+  async function as<T>(id: string, sql: string, params: unknown[] = []) {
+    await db.query("select set_config('test.uid', $1, false)", [id]);
+    try {
+      return await db.query<T>(sql, params);
+    } finally {
+      await db.query("select set_config('test.uid', $1, false)", [USER]);
+    }
+  }
+
+  const rename = (id: string, name: string) => as(id, "select public.update_username($1)", [name]);
+  const setDisplayName = (id: string, name: string) => as(id, "select public.update_display_name($1)", [name]);
+  const setPhoto = async (id: string, path: string) =>
+    (await as<{ previous: string | null }>(id, "select public.set_photo($1) as previous", [path])).rows[0].previous;
+  const setAvatar = (id: string, value: string) => as(id, "select public.set_avatar($1)", [value]);
+
+  type TimeColumn = "username_changed_at" | "display_name_changed_at" | "photo_uploaded_at";
+  type Row = { username: string; display_name: string; avatar: string | null; photo: string | null; changed: string | null };
+  /** The profile, with `changed` = that time column as the database spells it (or null). */
+  const read = async (id: string, column: TimeColumn) =>
+    (
+      await db.query<Row>(
+        `select username, display_name, avatar, photo, to_json(${column}) #>> '{}' as changed from public.profiles where id = $1`,
+        [id],
+      )
+    ).rows[0];
+  /** When the limit on that column ends: 7 days after the last change. */
+  const until = async (id: string, column: TimeColumn) =>
+    (
+      await db.query<{ until: string }>(
+        `select to_json(${column} + interval '7 days') #>> '{}' as until from public.profiles where id = $1`,
+        [id],
+      )
+    ).rows[0].until;
+  /** Pretend the last change happened 7 days and 1 minute ago. */
+  const expire = (id: string, column: TimeColumn) =>
+    db.query(`update public.profiles set ${column} = now() - interval '7 days 1 minute' where id = $1`, [id]);
+  const makeTester = (id: string) => db.query("update public.profiles set is_tester = true where id = $1", [id]);
+
+  /** The error a call raises, so its code and detail can be checked. */
+  async function failure(run: Promise<unknown>) {
+    try {
+      await run;
+    } catch (e) {
+      return e as { message: string; detail?: string };
+    }
+    throw new Error("expected the call to be refused");
+  }
+
+  describe("username", () => {
+    it("allows the first change and records when it happened", async () => {
+      const id = await newUser("batas satu");
+      await rename(id, "Batas Dua");
+      const row = await read(id, "username_changed_at");
+      expect(row.username).toBe("Batas Dua");
+      expect(row.changed).not.toBeNull();
+    });
+
+    it("refuses another change within 7 days and says when it is allowed again", async () => {
+      const id = await newUser("batas tiga");
+      await rename(id, "Batas Empat");
+      const err = await failure(rename(id, "Batas Lima"));
+      expect(err.message).toMatch(/username_cooldown/);
+      expect(err.detail).toBe(await until(id, "username_changed_at"));
+      expect((await read(id, "username_changed_at")).username).toBe("Batas Empat");
+    });
+
+    it("allows a change again once 7 days have passed", async () => {
+      const id = await newUser("batas enam");
+      await rename(id, "Batas Tujuh");
+      await expire(id, "username_changed_at");
+      await rename(id, "Batas Delapan");
+      expect((await read(id, "username_changed_at")).username).toBe("Batas Delapan");
+    });
+
+    it("treats saving the same username as no change", async () => {
+      const id = await newUser("batas sembilan");
+      await rename(id, "Batas Sepuluh");
+      const before = (await read(id, "username_changed_at")).changed;
+      await rename(id, " Batas  Sepuluh ");
+      expect((await read(id, "username_changed_at")).changed).toBe(before);
+    });
+
+    it("counts a change in capitals as a change", async () => {
+      const id = await newUser("kapital satu");
+      await rename(id, "Kapital Dua");
+      expect((await failure(rename(id, "kapital dua"))).message).toMatch(/username_cooldown/);
+    });
+
+    it("does not count a refused change", async () => {
+      const id = await newUser("ditolak satu");
+      await newUser("sudah dipakai");
+      await expect(rename(id, "sudah dipakai")).rejects.toThrow(/username_taken/);
+      await rename(id, "Ditolak Dua");
+      expect((await read(id, "username_changed_at")).username).toBe("Ditolak Dua");
+    });
+
+    it("does not limit test accounts, but still records the change", async () => {
+      const id = await newUser("tester satu");
+      await makeTester(id);
+      await rename(id, "Tester Dua");
+      await rename(id, "Tester Tiga");
+      const row = await read(id, "username_changed_at");
+      expect(row.username).toBe("Tester Tiga");
+      expect(row.changed).not.toBeNull();
+    });
+  });
+
+  describe("display name", () => {
+    it("allows the first change and records when it happened", async () => {
+      const id = await newUser("tampil satu");
+      await setDisplayName(id, "Nama 😎");
+      const row = await read(id, "display_name_changed_at");
+      expect(row.display_name).toBe("Nama 😎");
+      expect(row.changed).not.toBeNull();
+    });
+
+    it("refuses another change within 7 days and says when it is allowed again", async () => {
+      const id = await newUser("tampil dua");
+      await setDisplayName(id, "Ahmad ★");
+      const err = await failure(setDisplayName(id, "Ahmad ™"));
+      expect(err.message).toMatch(/display_name_cooldown/);
+      expect(err.detail).toBe(await until(id, "display_name_changed_at"));
+      expect((await read(id, "display_name_changed_at")).display_name).toBe("Ahmad ★");
+    });
+
+    it("allows a change again once 7 days have passed", async () => {
+      const id = await newUser("tampil tiga");
+      await setDisplayName(id, "Satu");
+      await expire(id, "display_name_changed_at");
+      await setDisplayName(id, "Dua");
+      expect((await read(id, "display_name_changed_at")).display_name).toBe("Dua");
+    });
+
+    it("treats saving the same display name as no change", async () => {
+      const id = await newUser("tampil empat");
+      await setDisplayName(id, "Sama Saja");
+      const before = (await read(id, "display_name_changed_at")).changed;
+      await setDisplayName(id, "  Sama   Saja ");
+      expect((await read(id, "display_name_changed_at")).changed).toBe(before);
+    });
+
+    it("does not count a refused change", async () => {
+      const id = await newUser("tampil lima");
+      await expect(setDisplayName(id, "   ")).rejects.toThrow(/display_name_invalid/);
+      await setDisplayName(id, "Boleh ✓");
+      expect((await read(id, "display_name_changed_at")).display_name).toBe("Boleh ✓");
+    });
+
+    it("does not limit test accounts", async () => {
+      const id = await newUser("tampil tester");
+      await makeTester(id);
+      await setDisplayName(id, "Satu");
+      await setDisplayName(id, "Dua");
+      expect((await read(id, "display_name_changed_at")).display_name).toBe("Dua");
+    });
+  });
+
+  describe("photo", () => {
+    const path = (id: string, file: string) => `${id}/${file}`;
+
+    it("saves the first upload, uses it as the avatar, and returns no previous photo", async () => {
+      const id = await newUser("foto satu");
+      expect(await setPhoto(id, path(id, "1.webp"))).toBeNull();
+      const row = await read(id, "photo_uploaded_at");
+      expect(row).toMatchObject({ photo: path(id, "1.webp"), avatar: `foto:${path(id, "1.webp")}` });
+      expect(row.changed).not.toBeNull();
+    });
+
+    it("refuses a new upload within 7 days and says when it is allowed again", async () => {
+      const id = await newUser("foto dua");
+      await setPhoto(id, path(id, "1.webp"));
+      const err = await failure(setPhoto(id, path(id, "2.webp")));
+      expect(err.message).toMatch(/photo_cooldown/);
+      expect(err.detail).toBe(await until(id, "photo_uploaded_at"));
+      expect((await read(id, "photo_uploaded_at")).photo).toBe(path(id, "1.webp"));
+    });
+
+    it("replaces the saved photo after 7 days and returns the previous path", async () => {
+      const id = await newUser("foto tiga");
+      await setPhoto(id, path(id, "1.webp"));
+      await expire(id, "photo_uploaded_at");
+      expect(await setPhoto(id, path(id, "2.jpg"))).toBe(path(id, "1.webp"));
+      expect((await read(id, "photo_uploaded_at")).photo).toBe(path(id, "2.jpg"));
+    });
+
+    it("switches between letters and the saved photo at any time, without restarting the 7 days", async () => {
+      const id = await newUser("foto empat");
+      await setPhoto(id, path(id, "1.webp"));
+      const uploaded = (await read(id, "photo_uploaded_at")).changed;
+      await setAvatar(id, "huruf:ba");
+      expect((await read(id, "photo_uploaded_at")).avatar).toBe("huruf:ba");
+      await setAvatar(id, `foto:${path(id, "1.webp")}`);
+      expect(await read(id, "photo_uploaded_at")).toMatchObject({
+        avatar: `foto:${path(id, "1.webp")}`,
+        photo: path(id, "1.webp"),
+        changed: uploaded,
+      });
+    });
+
+    it("uses the saved photo again when its own path is set, without counting an upload", async () => {
+      const id = await newUser("foto lima");
+      await setPhoto(id, path(id, "1.webp"));
+      const uploaded = (await read(id, "photo_uploaded_at")).changed;
+      await setAvatar(id, "huruf:ta");
+      expect(await setPhoto(id, path(id, "1.webp"))).toBeNull();
+      expect(await read(id, "photo_uploaded_at")).toMatchObject({ avatar: `foto:${path(id, "1.webp")}`, changed: uploaded });
+    });
+
+    it("refuses a photo avatar when no photo was uploaded", async () => {
+      const id = await newUser("foto enam");
+      await expect(setAvatar(id, `foto:${path(id, "1.webp")}`)).rejects.toThrow(/avatar_invalid/);
+    });
+
+    it("refuses uploads outside the user's own folder or of other file types", async () => {
+      const id = await newUser("foto tujuh");
+      await expect(setPhoto(id, path(USER, "x.webp"))).rejects.toThrow(/avatar_invalid/);
+      await expect(setPhoto(id, path(id, "../x.webp"))).rejects.toThrow(/avatar_invalid/);
+      await expect(setPhoto(id, path(id, "x.png"))).rejects.toThrow(/avatar_invalid/);
+    });
+
+    it("does not limit uploads for test accounts", async () => {
+      const id = await newUser("foto tester");
+      await makeTester(id);
+      await setPhoto(id, path(id, "1.webp"));
+      expect(await setPhoto(id, path(id, "2.webp"))).toBe(path(id, "1.webp"));
+    });
+
+    it("keeps the photo an account used before 0009, with its 7 days not started", async () => {
+      const id = "90000000-0000-0000-0002-000000000001";
+      const fresh = await migrateAround0009(async (old) => {
+        await old.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username: "foto lama" }]);
+        await old.query("update public.profiles set avatar = $2 where id = $1", [id, `foto:${id}/1.webp`]);
+      });
+      const row = await fresh.query<{ photo: string; photo_uploaded_at: string | null }>(
+        "select photo, photo_uploaded_at from public.profiles where id = $1",
+        [id],
+      );
+      expect(row.rows).toEqual([{ photo: `${id}/1.webp`, photo_uploaded_at: null }]);
+      await fresh.close();
+    });
+  });
+
+  it("lets signed-in users, not visitors, change their display name and photo", async () => {
+    for (const fn of ["public.update_display_name(text)", "public.set_photo(text)"]) {
+      const can = async (role: string) =>
+        (await db.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).rows[0].ok;
+      expect(await can("authenticated"), fn).toBe(true);
+      expect(await can("anon"), fn).toBe(false);
     }
   });
 });

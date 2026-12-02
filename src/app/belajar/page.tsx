@@ -3,7 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import { SublevelCard } from "@/components/sublevel-card";
 import { loadHome, requireProfile } from "@/lib/progress/queries";
 
-export const metadata: Metadata = { title: "Belajar — Hijaiyah" };
+export const metadata: Metadata = { title: { absolute: "BacaIQRA" } };
 
 export default async function BelajarPage() {
   const [profile, levels] = await Promise.all([requireProfile(), loadHome()]);
@@ -13,7 +13,7 @@ export default async function BelajarPage() {
     <>
       <AppHeader profile={profile} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
-        <h1 className="text-2xl font-extrabold sm:text-3xl">Assalamu&apos;alaikum, {profile.username}!</h1>
+        <h1 className="text-2xl font-extrabold wrap-anywhere sm:text-3xl">Assalamu&apos;alaikum, {profile.display_name}!</h1>
         <p className="mt-1 text-slate-500">
           {current ? "Lanjutkan dari bagian yang ditandai kuning." : "Semua bagian yang tersedia sudah selesai. Hebat!"}
         </p>

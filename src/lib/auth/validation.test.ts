@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { validateSignup, normalizeUsername, validateUsername } from "./validation";
+import {
+  USERNAME_RULE,
+  hasErrors,
+  validateNewPassword,
+  validatePasswordChange,
+  validateSignup,
+  normalizeUsername,
+  validateUsername,
+} from "./validation";
 
 const valid = { username: "ahmad_23", email: "ahmad@contoh.id", password: "rahasia123" };
 
@@ -18,22 +26,66 @@ describe("validateSignup", () => {
     expect(validateUsername("a".repeat(9) + " " + "b".repeat(10))).toBeUndefined();
   });
   it("rejects symbols in the username", () => {
-    expect(validateSignup({ ...valid, username: "ahmad 23!" }).username).toMatch(/huruf kecil/);
+    expect(validateSignup({ ...valid, username: "ahmad 23!" }).username).toBe(USERNAME_RULE);
   });
   it("rejects spaces at the edges or doubled spaces", () => {
     expect(validateUsername(" ahmad")).toBeDefined();
     expect(validateUsername("ahmad  yusuf")).toBeDefined();
   });
-  it("normalizes what the user typed: trims, single spaces, lowercase", () => {
-    expect(normalizeUsername("  Ahmad   Yusuf ")).toBe("ahmad yusuf");
+  it("normalizes what the user typed: trims and single spaces, keeping capitals", () => {
+    expect(normalizeUsername("  Ahmad   Yusuf ")).toBe("Ahmad Yusuf");
   });
-  it("rejects uppercase letters in the username", () => {
-    expect(validateSignup({ ...valid, username: "Ahmad" }).username).toMatch(/huruf kecil/);
+  it("accepts capital letters in the username", () => {
+    expect(validateUsername("Ahmad Yusuf")).toBeUndefined();
+    expect(validateSignup({ ...valid, username: "AHMAD_23" }).username).toBeUndefined();
   });
   it("rejects an invalid email", () => {
     expect(validateSignup({ ...valid, email: "ahmad@" }).email).toMatch(/email/i);
   });
   it("rejects a password shorter than 8 characters", () => {
     expect(validateSignup({ ...valid, password: "1234567" }).password).toMatch(/8/);
+  });
+  it("rejects a password over the 72 bytes Supabase accepts", () => {
+    expect(validateSignup({ ...valid, password: "a".repeat(72) }).password).toBeUndefined();
+    expect(validateSignup({ ...valid, password: "a".repeat(73) }).password).toBe("Password terlalu panjang.");
+    // 37 Arabic letters are 74 bytes.
+    expect(validateSignup({ ...valid, password: "ب".repeat(37) }).password).toBe("Password terlalu panjang.");
+  });
+});
+
+describe("validateNewPassword", () => {
+  it("accepts a password typed the same way twice", () => {
+    expect(hasErrors(validateNewPassword({ password: "rahasia123", confirm: "rahasia123" }))).toBe(false);
+  });
+  it("uses the same password rules as signup", () => {
+    expect(validateNewPassword({ password: "1234567", confirm: "1234567" }).password).toBe("Password minimal 8 karakter.");
+  });
+  it("rejects a confirmation that differs", () => {
+    expect(validateNewPassword({ password: "rahasia123", confirm: "rahasia124" })).toEqual({
+      password: undefined,
+      confirm: "Kedua password tidak sama.",
+    });
+  });
+});
+
+describe("validatePasswordChange", () => {
+  const input = { current: "lama12345", password: "baru12345", confirm: "baru12345" };
+  it("accepts a different new password typed the same way twice", () => {
+    expect(hasErrors(validatePasswordChange(input))).toBe(false);
+  });
+  it("asks for the current password", () => {
+    expect(validatePasswordChange({ ...input, current: "" }).current).toBe("Isi password lama.");
+  });
+  it("rejects a new password equal to the current one", () => {
+    expect(validatePasswordChange({ ...input, password: "lama12345", confirm: "lama12345" }).password).toBe(
+      "Password baru harus berbeda dari password lama.",
+    );
+  });
+  it("uses the same rules for the new password", () => {
+    expect(validatePasswordChange({ ...input, password: "1234567", confirm: "7654321" })).toEqual({
+      current: undefined,
+      password: "Password minimal 8 karakter.",
+      confirm: "Kedua password tidak sama.",
+    });
   });
 });

@@ -2,15 +2,22 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signupOutcome, translateAuthError as translate } from "@/lib/auth/signup-result";
-import { hasErrors, normalizeUsername, validateSignup, type SignupErrors } from "@/lib/auth/validation";
+import {
+  USERNAME_LOGIN_UNAVAILABLE,
+  WRONG_USERNAME_LOGIN,
+  signupOutcome,
+  translateAuthError as translate,
+} from "@/lib/auth/signup-result";
+import { hasErrors, normalizeUsername, validateSignup, validateUsername, type SignupErrors } from "@/lib/auth/validation";
+import { emailForUsername } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthState {
   errors?: Partial<SignupErrors>;
   message?: string;
   success?: string;
-  values?: { username?: string; email?: string };
+  /** What the form shows again after a failed attempt: only what the user typed, never a looked-up email. */
+  values?: { username?: string; email?: string; login?: string };
 }
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -48,13 +55,31 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   redirect("/belajar");
 }
 
+/** Log in with an email or a username, typed into the same field. */
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
-  const email = text(form, "email");
+  const login = text(form, "login");
   const password = String(form.get("password") ?? "");
-  if (!email || !password) return { message: "Isi email dan password.", values: { email } };
+  const values = { login };
+  if (!login || !password) return { message: "Isi email/username dan password.", values };
+
+  // An email has "@" and a username never does. A username's email is looked up here on the server.
+  let email = login;
+  const byUsername = !login.includes("@");
+  if (byUsername) {
+    const username = normalizeUsername(login);
+    if (validateUsername(username)) return { message: WRONG_USERNAME_LOGIN, values };
+    const found = await emailForUsername(username);
+    if (found.kind === "unavailable") return { message: USERNAME_LOGIN_UNAVAILABLE, values };
+    if (found.kind === "none") return { message: WRONG_USERNAME_LOGIN, values };
+    email = found.email;
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { message: translate(error.message), values: { email } };
+  if (error) {
+    const wrongPassword = /invalid login credentials/i.test(error.message);
+    return { message: byUsername && wrongPassword ? WRONG_USERNAME_LOGIN : translate(error.message), values };
+  }
   redirect("/belajar");
 }
 

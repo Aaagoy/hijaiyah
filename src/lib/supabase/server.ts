@@ -28,3 +28,10 @@ export async function currentUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getClaims();
   return (data?.claims?.sub as string | undefined) ?? null;
 }
+
+/** The signed-in user's login email (verified JWT claims), or null. */
+export async function currentUserEmail(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return (data?.claims?.email as string | undefined) || null;
+}

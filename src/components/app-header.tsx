@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { AvatarBadge } from "@/components/avatar-badge";
+import { BrandLogo } from "@/components/brand-logo";
 import { levelForXp } from "@/lib/game/progression";
 import { avatarUrl, resolveAvatar } from "@/lib/profile/avatar";
 import type { Profile } from "@/lib/progress/queries";
@@ -11,9 +12,8 @@ export function AppHeader({ profile }: { profile: Profile }) {
   return (
     <header className="sticky top-0 z-10 border-b-2 border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-        <Link href="/belajar" className="flex items-center gap-1.5 text-brand-600">
-          <span className="font-arabic text-3xl leading-none">ب</span>
-          <span className="hidden text-xl font-extrabold sm:inline">Hijaiyah</span>
+        <Link href="/belajar" className="shrink-0 rounded-xl">
+          <BrandLogo size={40} />
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-3">
           <div className="w-32 sm:w-48">
@@ -30,7 +30,7 @@ export function AppHeader({ profile }: { profile: Profile }) {
             className="flex items-center gap-2 rounded-full border-2 border-slate-200 py-1 pl-1 pr-3 font-bold text-slate-700 hover:bg-slate-50"
           >
             <AvatarBadge avatar={resolveAvatar(profile.avatar, profile.username, avatarUrl)} size="sm" label="" />
-            <span className="max-w-24 truncate sm:max-w-40">{profile.username}</span>
+            <span className="max-w-24 truncate sm:max-w-40">{profile.display_name}</span>
           </Link>
           <form action={signOut}>
             <button

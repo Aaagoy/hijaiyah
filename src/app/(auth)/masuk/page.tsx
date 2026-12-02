@@ -29,8 +29,20 @@ export default function MasukPage() {
       <GoogleLogin />
       <form action={action} className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1 block font-semibold">Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.values?.email} className={field} />
+          <label htmlFor="login" className="mb-1 block font-semibold">Email atau username</label>
+          {/* Usernames are case-sensitive: the keyboard must not capitalize or correct what is typed. */}
+          <input
+            id="login"
+            name="login"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            defaultValue={state.values?.login}
+            className={field}
+          />
         </div>
         <div>
           <label htmlFor="password" className="mb-1 block font-semibold">Password</label>

@@ -36,8 +36,18 @@ describe("signupOutcome", () => {
 describe("translateAuthError", () => {
   it("points people who used Google before to the Google button", () => {
     expect(translateAuthError("Invalid login credentials")).toBe(
-      "Email atau password salah. Kalau pernah masuk lewat Google, pakai tombol Google.",
+      "Email atau password salah. Kalau pernah masuk lewat Google, pakai tombol Google. Setelah itu, kamu bisa membuat password di Profil.",
     );
+  });
+  it("asks for a fresh login when Supabase wants one before a password change", () => {
+    expect(translateAuthError("Password update requires reauthentication")).toBe(
+      "Demi keamanan, keluar lalu masuk lagi lewat Google. Setelah itu, coba lagi.",
+    );
+  });
+  it("explains a session that has ended", () => {
+    const ended = "Sesi kamu sudah berakhir. Masuk lagi, lalu coba lagi.";
+    expect(translateAuthError("Auth session missing!")).toBe(ended);
+    expect(translateAuthError("Session from session_id claim in JWT does not exist")).toBe(ended);
   });
   it("explains a password rejected by the project's password policy", () => {
     expect(translateAuthError("Password should be at least 6 characters.")).toMatch(/Password/);
@@ -54,5 +64,13 @@ describe("translateAuthError", () => {
   });
   it("explains disabled signups", () => {
     expect(translateAuthError("Signups not allowed for this instance")).toMatch(/ditutup/);
+  });
+});
+
+describe("translateAuthError for password changes", () => {
+  it("explains a new password equal to the old one", () => {
+    expect(translateAuthError("New password should be different from the old password.")).toBe(
+      "Password baru harus berbeda dari password lama.",
+    );
   });
 });

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { btn, field } from "@/components/ui";
+import { USERNAME_HINT } from "@/lib/auth/validation";
 import { signUp, type AuthState } from "../actions";
 import { AuthCard, FieldError } from "../auth-card";
 import { GoogleLogin } from "../google-button";
@@ -18,7 +19,21 @@ export default function DaftarPage() {
         <form action={action} className="space-y-4" noValidate>
           <div>
             <label htmlFor="username" className="mb-1 block font-semibold">Username</label>
-            <input id="username" name="username" autoComplete="username" autoCapitalize="none" required defaultValue={state.values?.username} className={field} placeholder="contoh: ahmad yusuf" maxLength={20} />
+            <input
+              id="username"
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              defaultValue={state.values?.username}
+              className={field}
+              placeholder="contoh: Ahmad Yusuf"
+              maxLength={20}
+              aria-describedby="username-hint"
+            />
+            <p id="username-hint" className="mt-1 text-sm text-slate-500">{USERNAME_HINT}</p>
             <FieldError message={state.errors?.username} />
           </div>
           <div>

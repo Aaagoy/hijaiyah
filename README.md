@@ -16,7 +16,7 @@ Desain: [`docs/superpowers/specs/2026-11-25-hijaiyah-mvp-design.md`](docs/superp
 2. **Model suara** (±66 MB, tidak di-commit): `npm run model:download`
 3. **Supabase**
    - Buat project di supabase.com.
-   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, lalu `0007_google_login.sql` (berurutan).
+   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, lalu `0009_names_and_cooldowns.sql` (berurutan).
    - Akun testing (semua level terbuka): `update public.profiles set is_tester = true where username = 'tester';`
    - *Authentication → URL Configuration*: isi *Site URL* (mis. `http://localhost:3000`) dan tambahkan
      `http://localhost:3000/auth/confirm` dan `http://localhost:3000/auth/callback` (serta URL produksi) ke *Redirect URLs*.
@@ -42,23 +42,41 @@ Username awal akun Google diambil dari bagian email sebelum `@` dan bisa diganti
 
 **Kalau email yang sama sudah terdaftar:** Supabase menggabungkan kedua akun. Email pendaftar tidak diverifikasi, jadi
 password itu bisa saja dibuat orang lain. Karena itu, saat Google pertama kali digabungkan, trigger `on_google_linked`
-menghapus password, sesi, dan token email lama. Progres tetap ada, dan setelah itu user masuk lewat Google.
+menghapus password, sesi, dan token email lama. Progres tetap ada. Biarkan *Allow manual linking* di Supabase mati,
+karena pengaturan itu bisa membuat pengaman ini dilewati.
+
+**Membuat password:** akun tanpa password (baru digabung atau dibuat lewat Google) bisa membuatnya di halaman profil,
+boleh sama dengan yang lama. Setelah itu, user bisa masuk lewat email atau Google. Akun yang sudah punya password bisa
+menggantinya di tempat yang sama dengan memasukkan password lama, yang diperiksa lewat login Supabase sehingga ikut
+batas percobaan login. Setelah password dibuat atau diganti, perangkat lain perlu masuk lagi.
+Kedua form ini memerlukan `0008_has_password.sql`. Kalau *Secure password change* aktif di Supabase dan sesinya sudah lebih
+dari 24 jam, user perlu masuk lagi lewat Google dulu.
 
 **Wajib diuji sebelum rilis** dengan Gmail milik sendiri yang belum terdaftar: daftar lewat email, lalu masuk lewat
-Google di browser lain. Progres harus tetap ada dan password lama harus ditolak.
+Google di browser lain. Progres harus tetap ada dan password lama harus ditolak. Lalu buat password di profil, keluar,
+dan pastikan email + password serta Google sama-sama bisa dipakai.
 
 ## Deploy ke Vercel
 
 Mikrofon di browser hanya jalan lewat HTTPS, jadi untuk mencoba di HP web-nya perlu di-deploy.
 
 1. Di vercel.com, *Add New → Project*, impor repo GitHub ini (framework terdeteksi otomatis: Next.js).
-2. Isi *Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   (service role key **tidak** perlu di Vercel).
+2. Isi *Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan
+   `SUPABASE_SERVICE_ROLE_KEY` (nilainya sama dengan di `.env.local`). Service role key hanya dipakai server untuk
+   mencari email saat seseorang masuk dengan username, jadi **jangan** beri awalan `NEXT_PUBLIC_`. Tanpa kunci ini,
+   masuk dengan email dan Google tetap jalan, tetapi masuk dengan username belum bisa dipakai.
 3. Deploy. Saat build, `prebuild` menyalin runtime WASM dan mengunduh model ke `public/models/`.
 4. Di *Supabase → Authentication → URL Configuration*, isi Site URL dengan URL Vercel (mis. `https://hijaiyah.vercel.app`),
    lalu tambahkan `https://hijaiyah.vercel.app/auth/confirm` dan `https://hijaiyah.vercel.app/auth/callback` ke Redirect URLs.
 5. Tambahkan URL Vercel ke *Authorized JavaScript origins* di OAuth client Google. Redirect URI Google tetap memakai
    Callback URL Supabase.
+
+**Memperbarui deploy yang sudah live ke `0009_names_and_cooldowns.sql`:**
+- **Urutan:** deploy versi baru dulu (dengan `SUPABASE_SERVICE_ROLE_KEY`), lalu segera jalankan 0009.
+- **Versi baru sebelum 0009 tetap bisa dipakai.** Nama tampilan sama dengan username, upload foto memakai cara lama, dan
+  masuk dengan username belum bisa dipakai. Username yang didaftarkan sebelum 0009 tersimpan dengan huruf kecil semua.
+- **Versi lama tidak cocok dengan 0009.** Upload fotonya ditolak, dan memilih huruf bisa menghapus foto yang sudah
+  tersimpan. Jadi jangan jalankan 0009 selama versi lama masih live.
 
 Jika hosting menolak file model yang besar, unggah model ke host lain yang mengizinkan CORS dan isi
 `NEXT_PUBLIC_MODEL_URL`.
