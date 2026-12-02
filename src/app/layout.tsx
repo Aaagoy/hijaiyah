@@ -6,7 +6,8 @@ const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
 const amiri = Amiri({ variable: "--font-amiri", subsets: ["arabic"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
-  title: "Hijaiyah — Belajar membaca huruf hijaiyah",
+  // Pages set their own name ("Profil" → "Profil — BacaIQRA"); the dashboard uses the app name alone.
+  title: { default: "BacaIQRA — Belajar membaca huruf hijaiyah", template: "%s — BacaIQRA" },
   description: "Belajar huruf hijaiyah, harakat, dan tanwin langkah demi langkah, lalu cek bacaanmu langsung di browser.",
 };
 

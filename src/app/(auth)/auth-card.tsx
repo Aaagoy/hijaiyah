@@ -1,12 +1,12 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <Link href="/" className="mb-6 flex items-center justify-center gap-2 text-brand-600">
-          <span className="font-arabic text-4xl">ب</span>
-          <span className="text-2xl font-extrabold">Hijaiyah</span>
+        <Link href="/" className="mx-auto mb-6 block w-fit rounded-2xl">
+          <BrandLogo size={64} />
         </Link>
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8">
           <h1 className="text-2xl font-extrabold">{title}</h1>

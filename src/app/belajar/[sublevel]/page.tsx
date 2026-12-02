@@ -5,7 +5,7 @@ import type { Candidate } from "@/lib/content/curriculum";
 import { loadHome, requireProfile } from "@/lib/progress/queries";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Latihan — Hijaiyah" };
+export const metadata: Metadata = { title: "Latihan" };
 
 export default async function SublevelPage({ params }: PageProps<"/belajar/[sublevel]">) {
   const { sublevel: key } = await params;

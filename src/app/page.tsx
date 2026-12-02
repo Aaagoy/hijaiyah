@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { btn } from "@/components/ui";
 import { buildCurriculum } from "@/lib/content/curriculum";
 
@@ -13,10 +14,7 @@ export default function Home() {
   return (
     <main className="flex-1">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <span className="flex items-center gap-1.5 text-brand-600">
-          <span className="font-arabic text-3xl leading-none">ب</span>
-          <span className="text-xl font-extrabold">Hijaiyah</span>
-        </span>
+        <BrandLogo size={40} />
         <Link href="/masuk" className="font-bold text-brand-600">Masuk</Link>
       </nav>
 
@@ -69,7 +67,7 @@ export default function Home() {
       </section>
 
       <footer className="border-t-2 border-slate-200 py-6 text-center text-sm text-slate-500">
-        Hijaiyah · Proyek Tugas Akhir · Pengenal suara: model Tilawa (lisensi NPL-1.2, non-komersial)
+        BacaIQRA · Proyek Tugas Akhir · Pengenal suara: model Tilawa (lisensi NPL-1.2, non-komersial)
       </footer>
     </main>
   );
