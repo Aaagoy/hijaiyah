@@ -12,6 +12,22 @@ export function examItemIds(allIds: string[], doneIds: Set<string>, completed: b
   return remaining.length ? remaining : allIds;
 }
 
+/**
+ * Whether the sublevel was already complete when this exam started: either when the page loaded, or
+ * because every item was saved while the page stayed open (a replay right after finishing it).
+ */
+export function sublevelDoneBefore(completedOnLoad: boolean, itemIds: string[], doneIds: Set<string>): boolean {
+  return completedOnLoad || itemIds.every((id) => doneIds.has(id));
+}
+
+/**
+ * The items whose save failed, to send again. Only those: an item saved already would come back with 0 XP
+ * (no improvement), and the result screen would show too little.
+ */
+export function failedItemIds(results: ReadonlyArray<readonly [string, ItemSave]>): string[] {
+  return results.filter(([, save]) => !save.ok).map(([id]) => id);
+}
+
 /** Combine the per-item saves of one exam run into the result screen's numbers. */
 export function summarizeSaves(saves: ItemSave[]): ItemSave {
   let xpGained = 0;
