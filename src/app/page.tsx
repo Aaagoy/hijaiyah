@@ -67,7 +67,22 @@ export default function Home() {
       </section>
 
       <footer className="border-t-2 border-slate-200 py-6 text-center text-sm text-slate-500">
-        BacaIQRA · Proyek Tugas Akhir · Pengenal suara: model Tilawa (lisensi NPL-1.2, non-komersial)
+        <p className="px-4">BacaIQRA · Pengenal suara: model Tilawa (lisensi NPL-1.2, non-komersial)</p>
+        <a
+          href="https://www.instagram.com/yogapf12/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-bold text-slate-600 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+          </svg>
+          <span>
+            <span className="sr-only">Instagram </span>@yogapf12
+          </span>
+        </a>
       </footer>
     </main>
   );
