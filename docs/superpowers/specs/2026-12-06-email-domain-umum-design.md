@@ -1,6 +1,6 @@
 # Daftar hanya dengan email dari penyedia umum: desain singkat
 
-Status: menunggu persetujuan user (2026-12-06).
+Status: disetujui user (2026-12-06); user minta langsung dikerjakan, di-commit dan di-push.
 
 ## Tujuan
 Mencegah akun asal-asalan dengan domain palsu (mis. `tesakun@jhfgjhas.hjad`). Saat ini form daftar hanya mengecek
