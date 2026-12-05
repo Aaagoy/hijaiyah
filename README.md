@@ -17,7 +17,7 @@ Desain: [`docs/superpowers/specs/2026-11-25-hijaiyah-mvp-design.md`](docs/superp
    Bisa juga diunduh manual dengan `npm run model:download`.
 3. **Supabase**
    - Buat project di supabase.com.
-   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, `0009_names_and_cooldowns.sql`, lalu `0010_guest_trial.sql` (berurutan).
+   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, `0009_names_and_cooldowns.sql`, `0010_guest_trial.sql`, lalu `0011_common_email_domains.sql` (berurutan).
    - Akun testing (semua level terbuka): `update public.profiles set is_tester = true where username = 'tester';`
    - *Authentication → URL Configuration*: isi *Site URL* (mis. `http://localhost:3000`) dan tambahkan
      `http://localhost:3000/auth/confirm` dan `http://localhost:3000/auth/callback` (serta URL produksi) ke *Redirect URLs*.
@@ -30,6 +30,9 @@ Desain: [`docs/superpowers/specs/2026-11-25-hijaiyah-mvp-design.md`](docs/superp
 ## Login Google
 
 User bisa mendaftar lewat Google atau email + password, tanpa email konfirmasi (*Confirm email* mati).
+Daftar lewat email hanya menerima penyedia umum (Gmail, Yahoo, Outlook, iCloud, dan beberapa lainnya; daftar lengkap
+di `src/lib/auth/email-domains.ts` dan migrasi 0011), supaya tidak ada akun dengan domain palsu. Daftar lewat Google
+tidak dibatasi, dan akun lama tidak terpengaruh.
 Username awal akun Google diambil dari bagian email sebelum `@` dan bisa diganti di halaman profil.
 
 1. **Jalankan `0007_google_login.sql` sebelum mengaktifkan Google.** Kalau gagal, jangan aktifkan Google.
@@ -84,6 +87,11 @@ Mikrofon di browser hanya jalan lewat HTTPS, jadi untuk mencoba di HP web-nya pe
 - Versi baru sebelum 0010: halaman `/coba` menampilkan "Mode coba belum tersedia" dan mengajak daftar. Fitur lain tetap jalan.
 - Versi lama dengan 0010: tidak terpengaruh, karena 0010 hanya menambah kolom `trial` dan izin baca untuk tamu.
 - `npm run seed` versi baru butuh 0010. Jalankan 0010 dulu sebelum seed.
+
+**Memperbarui deploy yang sudah live ke `0011_common_email_domains.sql`:** deploy versi baru dulu, lalu jalankan 0011.
+- Versi baru sebelum 0011: form daftar sudah menolak domain yang tidak umum, tapi pendaftaran yang dikirim langsung ke
+  Supabase belum ditolak.
+- Versi lama dengan 0011: domain palsu tetap ditolak, tapi pesannya keliru ("Username sudah dipakai").
 
 Jika hosting menolak file model yang besar, unggah model ke host lain yang mengizinkan CORS dan isi
 `NEXT_PUBLIC_MODEL_URL`.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMAIL_DOMAIN_RULE } from "./email-domains";
 import {
   USERNAME_RULE,
   hasErrors,
@@ -9,7 +10,7 @@ import {
   validateUsername,
 } from "./validation";
 
-const valid = { username: "ahmad_23", email: "ahmad@contoh.id", password: "rahasia123" };
+const valid = { username: "ahmad_23", email: "ahmad@gmail.com", password: "rahasia123" };
 
 describe("validateSignup", () => {
   it("accepts valid input", () => {
@@ -40,7 +41,13 @@ describe("validateSignup", () => {
     expect(validateSignup({ ...valid, username: "AHMAD_23" }).username).toBeUndefined();
   });
   it("rejects an invalid email", () => {
-    expect(validateSignup({ ...valid, email: "ahmad@" }).email).toMatch(/email/i);
+    expect(validateSignup({ ...valid, email: "ahmad@" }).email).toBe("Format email tidak valid.");
+  });
+  it("rejects an email from a provider that is not on the list", () => {
+    expect(validateSignup({ ...valid, email: "tesakun@jhfgjhas.hjad" }).email).toBe(EMAIL_DOMAIN_RULE);
+  });
+  it("accepts capitals in the email domain", () => {
+    expect(validateSignup({ ...valid, email: "Ahmad@Gmail.COM" }).email).toBeUndefined();
   });
   it("rejects a password shorter than 8 characters", () => {
     expect(validateSignup({ ...valid, password: "1234567" }).password).toMatch(/8/);

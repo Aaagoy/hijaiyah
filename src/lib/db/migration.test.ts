@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { COMMON_EMAIL_DOMAINS } from "@/lib/auth/email-domains";
 
 /** Minimal stand-ins for the Supabase-provided auth and storage schemas. */
 const SUPABASE_STUBS = `
@@ -48,14 +49,14 @@ async function resetCooldowns(id: string) {
   );
 }
 
-/** A separate database migrated up to 0008, seeded, then migrated from 0009 on: for rows made before 0009. */
-async function migrateAround0009(seed: (old: PGlite) => Promise<void>) {
+/** A separate database migrated up to `version`, seeded, then migrated from `version` on: for rows made before it. */
+async function migrateAround(version: string, seed: (old: PGlite) => Promise<void>) {
   const fresh = new PGlite();
   await fresh.exec(SUPABASE_STUBS);
   const files = readdirSync("supabase/migrations").sort();
-  for (const file of files.filter((f) => f < "0009")) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  for (const file of files.filter((f) => f < version)) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   await seed(fresh);
-  for (const file of files.filter((f) => f >= "0009")) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  for (const file of files.filter((f) => f >= version)) await fresh.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   return fresh;
 }
 
@@ -161,7 +162,7 @@ describe("0010 trying without an account", () => {
   });
 
   it("opens the first two letter sublevels of a database seeded before 0010", async () => {
-    const fresh = await migrateAround0009(async (old) => {
+    const fresh = await migrateAround("0009", async (old) => {
       const level = await old.query<{ id: string }>("insert into public.levels (key, ord, title) values ('huruf', 1, 'Huruf') returning id");
       for (const [i, key] of ["huruf-1", "huruf-2", "huruf-3", "fathah-1"].entries()) {
         await old.query("insert into public.sublevels (level_id, key, ord, title) values ($1, $2, $3, 'x')", [level.rows[0].id, key, i + 1]);
@@ -443,8 +444,8 @@ describe("0007 Google login", () => {
     });
 
     it("falls back to the user id when every numbered name is taken", async () => {
-      await emailSignup("ramai1@contoh.com", "ramai");
-      for (let n = 2; n <= 99; n++) await emailSignup(`ramai${n}@contoh.com`, `ramai_${n}`);
+      await emailSignup("ramai1@gmail.com", "ramai");
+      for (let n = 2; n <= 99; n++) await emailSignup(`ramai${n}@gmail.com`, `ramai_${n}`);
       const id = await googleSignup("ramai@gmail.com", "7abcdef0-1234-4000-8000-000000000001");
       expect(await usernameOf(id)).toBe("pelajar_7abcdef01234");
     });
@@ -452,12 +453,12 @@ describe("0007 Google login", () => {
 
   describe("email signup", () => {
     it("keeps the chosen username, capitals included", async () => {
-      expect(await usernameOf(await emailSignup("alamat.email@contoh.com", "Nama Pilihan"))).toBe("Nama Pilihan");
+      expect(await usernameOf(await emailSignup("alamat.email@gmail.com", "Nama Pilihan"))).toBe("Nama Pilihan");
     });
 
     it("still rejects a chosen username that is taken", async () => {
-      await emailSignup("satu@contoh.com", "nama dipakai");
-      await expect(emailSignup("dua@contoh.com", "nama dipakai")).rejects.toThrow(/unique/);
+      await emailSignup("satu@gmail.com", "nama dipakai");
+      await expect(emailSignup("dua@gmail.com", "nama dipakai")).rejects.toThrow(/unique/);
     });
   });
 
@@ -494,7 +495,7 @@ describe("0007 Google login", () => {
     });
 
     it("does not touch other users", async () => {
-      const other = await emailSignup("tetangga@contoh.com", "tetangga");
+      const other = await emailSignup("tetangga@gmail.com", "tetangga");
       await openSession(other);
       const id = await emailSignup("gabung@gmail.com", "gabung");
       await setProviders(id, ["email", "google"]);
@@ -502,7 +503,7 @@ describe("0007 Google login", () => {
     });
 
     it("does nothing on a metadata change that does not add Google", async () => {
-      const id = await emailSignup("biasa@contoh.com", "biasa");
+      const id = await emailSignup("biasa@gmail.com", "biasa");
       await openSession(id);
       await setProviders(id, ["email"]);
       await setProviders(id, ["email", "github"]);
@@ -555,7 +556,7 @@ describe("0007 Google login", () => {
     });
 
     it("only looks at the caller's own account", async () => {
-      await emailSignup("punya.sandi@contoh.com", "punya sandi");
+      await emailSignup("punya.sandi@gmail.com", "punya sandi");
       expect(await hasPassword(await googleSignup("lain.sandi@gmail.com"))).toBe(false);
     });
 
@@ -661,7 +662,7 @@ describe("0009 names", () => {
 
   it("copies the username into the display name of accounts made before 0009", async () => {
     const id = newId();
-    const fresh = await migrateAround0009(async (old) => {
+    const fresh = await migrateAround("0009", async (old) => {
       await old.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username: "akun lama" }]);
     });
     const row = await fresh.query<{ display_name: string }>("select display_name from public.profiles where id = $1", [id]);
@@ -689,11 +690,11 @@ describe("0009 names", () => {
   });
 
   it("finds the login email for a username, capitals included", async () => {
-    await signUp({ username: "Login_Satu" }, "login.satu@contoh.com");
+    await signUp({ username: "Login_Satu" }, "login.satu@gmail.com");
     const email = async (username: string) =>
       (await db.query<{ email: string | null }>("select public.login_email($1) as email", [username])).rows[0].email;
-    expect(await email("Login_Satu")).toBe("login.satu@contoh.com");
-    expect(await email("  Login_Satu ")).toBe("login.satu@contoh.com");
+    expect(await email("Login_Satu")).toBe("login.satu@gmail.com");
+    expect(await email("  Login_Satu ")).toBe("login.satu@gmail.com");
     expect(await email("login_satu")).toBeNull();
   });
 
@@ -945,7 +946,7 @@ describe("0009 cooldowns and saved photo", () => {
 
     it("keeps the photo an account used before 0009, with its 7 days not started", async () => {
       const id = "90000000-0000-0000-0002-000000000001";
-      const fresh = await migrateAround0009(async (old) => {
+      const fresh = await migrateAround("0009", async (old) => {
         await old.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [id, { username: "foto lama" }]);
         await old.query("update public.profiles set avatar = $2 where id = $1", [id, `foto:${id}/1.webp`]);
       });
@@ -964,6 +965,86 @@ describe("0009 cooldowns and saved photo", () => {
         (await db.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).rows[0].ok;
       expect(await can("authenticated"), fn).toBe(true);
       expect(await can("anon"), fn).toBe(false);
+    }
+  });
+});
+
+describe("0011 common email domains", () => {
+  let counter = 0;
+  const newId = () => `11000000-0000-0000-0000-${String(++counter).padStart(12, "0")}`;
+  const EMAIL = { provider: "email", providers: ["email"] };
+
+  /** The row Supabase Auth inserts for a sign-up, written as the limited role it uses. */
+  async function signup(email: string | null, appMeta: object) {
+    const id = newId();
+    await db.exec("set role supabase_auth_admin");
+    try {
+      await db.query("insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3, $4)", [
+        id,
+        email,
+        appMeta,
+        { username: `domain ${counter}` },
+      ]);
+    } finally {
+      await db.exec("reset role");
+    }
+    return id;
+  }
+
+  it("accepts an email sign-up from every provider the sign-up form allows", async () => {
+    for (const domain of COMMON_EMAIL_DOMAINS) {
+      await expect(signup(`nama@${domain}`, EMAIL), domain).resolves.toBeTruthy();
+    }
+  });
+
+  it("ignores capitals in the domain", async () => {
+    await expect(signup("Ahmad@Gmail.COM", EMAIL)).resolves.toBeTruthy();
+  });
+
+  it.each([
+    ["a made-up domain", "tesakun@jhfgjhas.hjad"],
+    ["a look-alike name", "a@fakegmail.com"],
+    ["a longer domain that starts the same", "a@gmail.com.co"],
+    ["a subdomain", "a@mail.gmail.com"],
+    ["a listed domain before another @", "a@gmail.com@evil.id"],
+  ])("rejects an email sign-up from %s", async (_name, email) => {
+    await expect(signup(email, EMAIL)).rejects.toThrow(/email domain/);
+  });
+
+  it("treats a sign-up without a provider as an email sign-up", async () => {
+    await expect(signup("tesakun@jhfgjhas.hjad", {})).rejects.toThrow(/email domain/);
+  });
+
+  it("lets Google sign-ups through with any domain", async () => {
+    await expect(signup("guru@sekolah.sch.id", { provider: "google", providers: ["google"] })).resolves.toBeTruthy();
+  });
+
+  it("lets users without an email through", async () => {
+    await expect(signup(null, {})).resolves.toBeTruthy();
+  });
+
+  it("keeps accounts made before 0011, and Google can still be linked to them", async () => {
+    const id = "11000000-0000-0000-0000-999999999999";
+    const fresh = await migrateAround("0011", async (old) => {
+      await old.query(
+        "insert into auth.users (id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) values ($1, 'lama@contoh.com', 'hash', $2, $3)",
+        [id, EMAIL, { username: "akun lama" }],
+      );
+    });
+    await fresh.query("update auth.users set raw_app_meta_data = $2 where id = $1", [id, { provider: "email", providers: ["email", "google"] }]);
+    const row = await fresh.query<{ email: string; encrypted_password: string | null }>(
+      "select email, encrypted_password from auth.users where id = $1",
+      [id],
+    );
+    // 0007 removes the old password when Google is linked: the update went through.
+    expect(row.rows[0]).toEqual({ email: "lama@contoh.com", encrypted_password: null });
+    await fresh.close();
+  });
+
+  it("does not expose the domain check through the API", async () => {
+    for (const role of ["anon", "authenticated"]) {
+      const res = await db.query<{ ok: boolean }>("select has_function_privilege($1, 'public.is_common_email_domain(text)', 'execute') as ok", [role]);
+      expect(res.rows[0].ok, role).toBe(false);
     }
   });
 });

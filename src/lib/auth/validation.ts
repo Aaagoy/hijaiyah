@@ -1,3 +1,5 @@
+import { EMAIL_DOMAIN_RULE, isCommonEmailDomain } from "./email-domains";
+
 export const USERNAME_RULE = "Username hanya boleh huruf, angka, garis bawah (_), dan spasi di antara kata.";
 export const USERNAME_HINT = "Huruf, angka, garis bawah (_), dan spasi; 3–20 karakter. Huruf besar dan kecil dibedakan saat masuk.";
 
@@ -33,10 +35,16 @@ function validatePassword(password: string): string | undefined {
   return undefined;
 }
 
+function validateEmail(email: string): string | undefined {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Format email tidak valid.";
+  if (!isCommonEmailDomain(email)) return EMAIL_DOMAIN_RULE;
+  return undefined;
+}
+
 export function validateSignup(input: SignupInput): SignupErrors {
   return {
     username: validateUsername(input.username),
-    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) ? undefined : "Format email tidak valid.",
+    email: validateEmail(input.email),
     password: validatePassword(input.password),
   };
 }

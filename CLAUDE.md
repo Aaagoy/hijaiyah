@@ -74,6 +74,7 @@ Env (`.env.local`, copied from `.env.example`):
   - `admin.ts`: service role, `server-only`. It is used only for the `login_email` lookup, so a child's email never reaches the browser.
 - Users cannot write progress, XP or profiles directly. Every write goes through `security definer` RPCs: `record_item`, `update_username`, `update_display_name`, `set_avatar`, `set_photo`, and others. The database enforces the 7-day change limits; the app only shows them (in WIB).
 - Sign-up is by email + password (no confirmation email) or by Google. The login field accepts an email or a username, and usernames are case-sensitive.
+- Email sign-ups accept only common provider domains (`auth/email-domains.ts`). Migration 0011 enforces the same list with a `before insert` trigger on `auth.users`, so sign-ups sent to Supabase directly are refused too. Google sign-ups and existing accounts are not affected.
 - When Google is first linked to an existing email account, trigger `on_google_linked` (0007) wipes the old password, sessions and tokens. This is security-sensitive: read the README section "Login Google" before changing auth.
 - Server actions return errors as values (`{ ok: false, ... }`) instead of throwing, because production builds hide thrown messages.
 
@@ -85,6 +86,7 @@ Migrations live in `supabase/migrations/NNNN_*.sql` and are run by hand, in orde
 - Rules that exist in both SQL and TS must stay the same in both places:
   - the refused display-name code points (`profile/display-name.ts` ↔ `0009`), written as `\u` escapes and never as raw invisible characters
   - the username rules
+  - the common email domains (`auth/email-domains.ts` ↔ `0011`)
   - the star/XP math
 
 ## Gotchas

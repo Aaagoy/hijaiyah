@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { btn, field } from "@/components/ui";
+import { EMAIL_HINT } from "@/lib/auth/email-domains";
 import { USERNAME_HINT } from "@/lib/auth/validation";
 import { signUp, type AuthState } from "../actions";
 import { AuthCard, FieldError } from "../auth-card";
@@ -38,7 +39,17 @@ export default function DaftarPage() {
           </div>
           <div>
             <label htmlFor="email" className="mb-1 block font-semibold">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.values?.email} className={field} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              defaultValue={state.values?.email}
+              className={field}
+              aria-describedby="email-hint"
+            />
+            <p id="email-hint" className="mt-1 text-sm text-slate-500">{EMAIL_HINT}</p>
             <FieldError message={state.errors?.email} />
           </div>
           <div>
