@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/app-header";
+import { EmailNotice } from "@/components/email-notice";
 import { GuestImport } from "@/components/guest-import";
 import { SublevelCard } from "@/components/sublevel-card";
+import { needsEmailChange } from "@/lib/auth/account";
 import { loadHome, requireProfile } from "@/lib/progress/queries";
+import { currentUserAccount } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: { absolute: "BacaIQRA" } };
 
 export default async function BelajarPage() {
-  const [profile, levels] = await Promise.all([requireProfile(), loadHome()]);
+  const [profile, levels, account] = await Promise.all([requireProfile(), loadHome(), currentUserAccount()]);
   const current = levels.flatMap((l) => l.sublevels).find((s) => !s.locked && !s.completed);
 
   return (
@@ -18,6 +21,7 @@ export default async function BelajarPage() {
         <p className="mt-1 text-slate-500">
           {current ? "Lanjutkan dari bagian yang ditandai kuning." : "Semua bagian yang tersedia sudah selesai. Hebat!"}
         </p>
+        {account && needsEmailChange(account) && <EmailNotice email={account.email} />}
         <GuestImport />
 
         {levels.length === 0 && (

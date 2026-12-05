@@ -1048,3 +1048,62 @@ describe("0011 common email domains", () => {
     }
   });
 });
+
+describe("0012 changing the email", () => {
+  let counter = 0;
+  const newId = () => `12000000-0000-0000-0000-${String(++counter).padStart(12, "0")}`;
+  const EMAIL = { provider: "email", providers: ["email"] };
+
+  async function account(email: string, appMeta: object) {
+    const id = newId();
+    await db.query(
+      "insert into auth.users (id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) values ($1, $2, 'hash', $3, $4)",
+      [id, email, appMeta, { username: `ganti ${counter}` }],
+    );
+    return id;
+  }
+
+  /** An update written as the limited role Supabase Auth uses. */
+  async function asAuth(target: PGlite, sql: string, params: unknown[]) {
+    await target.exec("set role supabase_auth_admin");
+    try {
+      await target.query(sql, params);
+    } finally {
+      await target.exec("reset role");
+    }
+  }
+  const setEmail = (id: string, email: string, target = db) => asAuth(target, "update auth.users set email = $2 where id = $1", [id, email]);
+
+  it("lets an email account change to a common provider", async () => {
+    const id = await account("lama@gmail.com", EMAIL);
+    await expect(setEmail(id, "Baru@Yahoo.co.id")).resolves.toBeUndefined();
+  });
+
+  it("rejects a change to a domain that is not on the list", async () => {
+    const id = await account("lama.dua@gmail.com", EMAIL);
+    await expect(setEmail(id, "baru@jhfgjhas.hjad")).rejects.toThrow(/email domain/);
+  });
+
+  it("leaves accounts that use Google alone", async () => {
+    const id = await account("guru@gmail.com", { provider: "email", providers: ["email", "google"] });
+    await expect(setEmail(id, "guru@sekolah.sch.id")).resolves.toBeUndefined();
+  });
+
+  it("lets an account made before 0011 keep its old email until it moves to a common provider", async () => {
+    const id = "12000000-0000-0000-0000-999999999999";
+    const fresh = await migrateAround("0011", async (old) => {
+      await old.query(
+        "insert into auth.users (id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) values ($1, 'lama@contoh.com', 'hash', $2, $3)",
+        [id, EMAIL, { username: "akun lama" }],
+      );
+    });
+    try {
+      // Supabase Auth writes whole rows, so the unchanged email is in the SET list too.
+      await expect(asAuth(fresh, "update auth.users set email = email, encrypted_password = 'baru' where id = $1", [id])).resolves.toBeUndefined();
+      await expect(setEmail(id, "lain@contoh.com", fresh)).rejects.toThrow(/email domain/);
+      await expect(setEmail(id, "baru@gmail.com", fresh)).resolves.toBeUndefined();
+    } finally {
+      await fresh.close();
+    }
+  });
+});

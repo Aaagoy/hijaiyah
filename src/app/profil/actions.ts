@@ -2,20 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { SESSION_ENDED, translateAuthError } from "@/lib/auth/signup-result";
+import { canChangeEmail } from "@/lib/auth/account";
 import {
   USERNAME_RULE,
   hasErrors,
   normalizeUsername,
+  validateEmailChange,
   validateNewPassword,
   validatePasswordChange,
   validateUsername,
+  type EmailChangeErrors,
   type PasswordChangeErrors,
 } from "@/lib/auth/validation";
 import { defaultLetterKey, photoPath } from "@/lib/profile/avatar";
 import { formatWib, untilFromDetail } from "@/lib/profile/cooldown";
 import { normalizeDisplayName, validateDisplayName } from "@/lib/profile/display-name";
 import { checkPassword } from "@/lib/supabase/check-password";
-import { createClient, currentUserEmail, currentUserId } from "@/lib/supabase/server";
+import { createClient, currentUserAccount, currentUserEmail, currentUserId } from "@/lib/supabase/server";
 
 export interface UsernameState {
   value: string;
@@ -227,4 +230,56 @@ export async function changePassword(_prev: PasswordState, form: FormData): Prom
     return { message: translateAuthError(error.message) };
   }
   return { ok: true, message: "Password diganti. Perangkat lain perlu masuk lagi." };
+}
+
+export interface EmailState {
+  ok?: boolean;
+  errors?: Partial<EmailChangeErrors>;
+  message?: string;
+  /** What the user typed, shown again in the form. */
+  email?: string;
+}
+
+/**
+ * Change the login email of an email account. The current password is required, so someone using a
+ * device that was left logged in cannot take the account over. Email confirmation is off, so Supabase
+ * changes the email at once without sending anything.
+ */
+export async function changeEmail(_prev: EmailState, form: FormData): Promise<EmailState> {
+  const email = String(form.get("email") ?? "").trim();
+  const current = String(form.get("current") ?? "");
+  const account = await currentUserAccount();
+  if (!account) return { email, message: SESSION_ENDED };
+  if (!canChangeEmail(account)) return { email, message: "Akun ini tersambung dengan Google, jadi emailnya mengikuti akun Google." };
+  const errors = validateEmailChange({ email, current, currentEmail: account.email });
+  if (hasErrors(errors)) return { email, errors };
+
+  const check = await checkPassword(account.email, current);
+  if (check.error) {
+    if (/invalid login credentials/i.test(check.error)) return { email, errors: { current: "Password salah." } };
+    console.error("checking the password before an email change failed:", check.error);
+    return { email, message: translateAuthError(check.error) };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.updateUser({ email });
+  if (error) {
+    if (/already (been )?registered|already exists/i.test(error.message)) {
+      return { email, errors: { email: "Email ini sudah dipakai akun lain." } };
+    }
+    console.error("changing the email failed:", error.message);
+    return { email, message: translateAuthError(error.message) };
+  }
+  const saved = data.user?.email ?? "";
+  if (saved.toLowerCase() !== email.toLowerCase()) {
+    // With "Confirm email" on, Supabase waits for a confirmation link that this app never sends.
+    console.error("the email change was not applied at once: is Confirm email off in Supabase?", data.user?.new_email);
+    return { email, message: "Email belum bisa diganti saat ini. Coba lagi nanti." };
+  }
+  // The session's JWT still holds the old email until it is refreshed.
+  const { error: refreshError } = await supabase.auth.refreshSession();
+  if (refreshError) console.error("refreshing the session after an email change failed:", refreshError.message);
+  revalidatePath("/profil");
+  revalidatePath("/belajar");
+  return { ok: true, email, message: `Email diganti ke ${saved}. Pakai email ini atau username-mu untuk masuk.` };
 }

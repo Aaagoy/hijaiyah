@@ -49,6 +49,17 @@ export function validateSignup(input: SignupInput): SignupErrors {
   };
 }
 
+export type EmailChangeErrors = Record<"email" | "current", string | undefined>;
+
+/** A new login email follows the sign-up rules and must differ from the current one. */
+export function validateEmailChange(input: { email: string; current: string; currentEmail: string }): EmailChangeErrors {
+  const same = input.email.toLowerCase() === input.currentEmail.toLowerCase();
+  return {
+    email: same ? "Email baru sama dengan email sekarang." : validateEmail(input.email),
+    current: input.current ? undefined : "Isi password saat ini.",
+  };
+}
+
 export type NewPasswordErrors = Record<"password" | "confirm", string | undefined>;
 
 export function validateNewPassword(input: { password: string; confirm: string }): NewPasswordErrors {

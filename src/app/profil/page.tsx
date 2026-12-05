@@ -4,17 +4,20 @@ import { signOut } from "@/app/(auth)/actions";
 import { AppHeader } from "@/components/app-header";
 import { AvatarBadge } from "@/components/avatar-badge";
 import { btn } from "@/components/ui";
+import { canChangeEmail } from "@/lib/auth/account";
 import { levelForXp } from "@/lib/game/progression";
 import { avatarUrl, resolveAvatar } from "@/lib/profile/avatar";
 import { formatWib, nextChangeAt } from "@/lib/profile/cooldown";
 import { loadHome, loadLogin, requireProfile } from "@/lib/progress/queries";
+import { currentUserAccount } from "@/lib/supabase/server";
+import { EmailForm } from "./email-form";
 import { PasswordForm } from "./password-form";
 import { ProfileEditor } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Profil" };
 
 export default async function ProfilPage() {
-  const [profile, levels, login] = await Promise.all([requireProfile(), loadHome(), loadLogin()]);
+  const [profile, levels, login, account] = await Promise.all([requireProfile(), loadHome(), loadLogin(), currentUserAccount()]);
   const { level, next } = levelForXp(profile.xp);
   // When a change waits for its 7 days, the editor shows until when (in WIB) and locks the field.
   const lockedUntil = (changedAt: string | null) => {
@@ -62,6 +65,8 @@ export default async function ProfilPage() {
           displayNameLockedUntil={lockedUntil(profile.display_name_changed_at)}
           photoLockedUntil={lockedUntil(profile.photo_uploaded_at)}
         />
+        {/* The current password confirms the change, so accounts without one (Google) do not get the form. */}
+        {account && canChangeEmail(account) && login.hasPassword === true && <EmailForm email={account.email} />}
         <PasswordForm email={login.email} hasPassword={login.hasPassword} />
         <h2 className="mt-8 text-lg font-extrabold">Progres per level</h2>
         <ul className="mt-3 space-y-2">

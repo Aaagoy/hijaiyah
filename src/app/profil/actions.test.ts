@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   userId: vi.fn(),
   email: vi.fn(),
+  account: vi.fn(),
+  refresh: vi.fn(),
   check: vi.fn(),
   rpc: vi.fn(),
   updateUser: vi.fn(),
@@ -13,9 +15,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   currentUserId: mocks.userId,
   currentUserEmail: mocks.email,
+  currentUserAccount: mocks.account,
   createClient: async () => ({
     rpc: mocks.rpc,
-    auth: { updateUser: mocks.updateUser },
+    auth: { updateUser: mocks.updateUser, refreshSession: mocks.refresh },
     // keepDefaultAvatar reads the caller's own row before a rename.
     from: () => ({ select: () => ({ maybeSingle: mocks.ownProfile }) }),
   }),
@@ -23,7 +26,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/check-password", () => ({ checkPassword: mocks.check }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 
-import { changePassword, createPassword, savePhoto, updateDisplayName, updateUsername } from "./actions";
+import { changeEmail, changePassword, createPassword, savePhoto, updateDisplayName, updateUsername } from "./actions";
 
 /** How PostgREST reports a refusal raised in a database function. */
 const refusal = (message: string, details: string | null = null) => ({ message, details, hint: null, code: "P0001" });
@@ -283,5 +286,80 @@ describe("changePassword", () => {
   it("explains why Supabase rejected the new password", async () => {
     mocks.updateUser.mockResolvedValue({ error: { message: "New password should be different from the old password." } });
     expect(await change("lama12345", "baru12345")).toEqual({ message: "Password baru harus berbeda dari password lama." });
+  });
+});
+
+describe("changeEmail", () => {
+  const OLD = "tesakun@jhfgjhas.hjad";
+
+  function submitEmail(email: string, current = "rahasia123") {
+    const form = new FormData();
+    form.set("email", email);
+    form.set("current", current);
+    return changeEmail({}, form);
+  }
+
+  beforeEach(() => {
+    mocks.account.mockReset().mockResolvedValue({ email: OLD, providers: ["email"] });
+    mocks.check.mockReset().mockResolvedValue({ error: null });
+    mocks.updateUser
+      .mockReset()
+      .mockImplementation(async ({ email }: { email: string }) => ({ data: { user: { email: email.toLowerCase() } }, error: null }));
+    mocks.refresh.mockReset().mockResolvedValue({ error: null });
+    mocks.revalidate.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("changes the email once the current password is confirmed", async () => {
+    expect(await submitEmail(" Baru@Gmail.com ")).toEqual({
+      ok: true,
+      email: "Baru@Gmail.com",
+      message: "Email diganti ke baru@gmail.com. Pakai email ini atau username-mu untuk masuk.",
+    });
+    expect(mocks.check).toHaveBeenCalledWith(OLD, "rahasia123");
+    expect(mocks.updateUser).toHaveBeenCalledWith({ email: "Baru@Gmail.com" });
+    // The session still carries the old email until it is refreshed.
+    expect(mocks.refresh).toHaveBeenCalled();
+    expect(mocks.revalidate).toHaveBeenCalled();
+  });
+
+  it("keeps the email when the password is wrong", async () => {
+    mocks.check.mockResolvedValue({ error: "Invalid login credentials" });
+    expect(await submitEmail("baru@gmail.com", "salah1234")).toEqual({ email: "baru@gmail.com", errors: { current: "Password salah." } });
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("checks the form before contacting Supabase", async () => {
+    expect((await submitEmail("baru@jhfgjhas.hjad")).errors?.email).toBe(
+      "Pakai email dari penyedia umum seperti Gmail, Yahoo, Outlook, atau iCloud. Kalau email sekolah atau kantormu memakai Google, daftar lewat tombol Google.",
+    );
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("leaves the email of an account that uses Google alone", async () => {
+    mocks.account.mockResolvedValue({ email: "ahmad@gmail.com", providers: ["email", "google"] });
+    expect(await submitEmail("baru@gmail.com")).toEqual({
+      email: "baru@gmail.com",
+      message: "Akun ini tersambung dengan Google, jadi emailnya mengikuti akun Google.",
+    });
+    expect(mocks.check).not.toHaveBeenCalled();
+  });
+
+  it("asks a signed-out user to log in again", async () => {
+    mocks.account.mockResolvedValue(null);
+    expect(await submitEmail("baru@gmail.com")).toEqual({ email: "baru@gmail.com", message: "Sesi kamu sudah berakhir. Masuk lagi, lalu coba lagi." });
+    expect(mocks.check).not.toHaveBeenCalled();
+  });
+
+  it("says when another account already uses the new email", async () => {
+    mocks.updateUser.mockResolvedValue({ data: { user: null }, error: { message: "A user with this email address has already been registered" } });
+    expect(await submitEmail("dipakai@gmail.com")).toEqual({ email: "dipakai@gmail.com", errors: { email: "Email ini sudah dipakai akun lain." } });
+  });
+
+  it("does not report success when Supabase did not change the email yet", async () => {
+    mocks.updateUser.mockResolvedValue({ data: { user: { email: OLD, new_email: "baru@gmail.com" } }, error: null });
+    expect(await submitEmail("baru@gmail.com")).toEqual({ email: "baru@gmail.com", message: "Email belum bisa diganti saat ini. Coba lagi nanti." });
+    expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 });

@@ -75,6 +75,8 @@ Env (`.env.local`, copied from `.env.example`):
 - Users cannot write progress, XP or profiles directly. Every write goes through `security definer` RPCs: `record_item`, `update_username`, `update_display_name`, `set_avatar`, `set_photo`, and others. The database enforces the 7-day change limits; the app only shows them (in WIB).
 - Sign-up is by email + password (no confirmation email) or by Google. The login field accepts an email or a username, and usernames are case-sensitive.
 - Email sign-ups accept only common provider domains (`auth/email-domains.ts`). Migration 0011 enforces the same list with a `before insert` trigger on `auth.users`, so sign-ups sent to Supabase directly are refused too. Google sign-ups and existing accounts are not affected.
+- Email accounts not linked to Google can change their email in `/profil` (`changeEmail`: current password checked with `checkPassword`, then `updateUser({ email })`, which applies at once because confirmation is off). Migration 0012 refuses a change to an uncommon domain. Accounts still on an uncommon domain see `EmailNotice` on `/belajar`. `src/lib/auth/account.ts` decides who gets the notice and the form, from the JWT's email and `app_metadata.providers`.
+- There is no forgot-password flow yet. Do not add one that resets a password from the email alone: emails are not secret. Use Google login (it already wipes the old password when it links) or a reset link sent by email.
 - When Google is first linked to an existing email account, trigger `on_google_linked` (0007) wipes the old password, sessions and tokens. This is security-sensitive: read the README section "Login Google" before changing auth.
 - Server actions return errors as values (`{ ok: false, ... }`) instead of throwing, because production builds hide thrown messages.
 
@@ -86,7 +88,7 @@ Migrations live in `supabase/migrations/NNNN_*.sql` and are run by hand, in orde
 - Rules that exist in both SQL and TS must stay the same in both places:
   - the refused display-name code points (`profile/display-name.ts` ↔ `0009`), written as `\u` escapes and never as raw invisible characters
   - the username rules
-  - the common email domains (`auth/email-domains.ts` ↔ `0011`)
+  - the common email domains (`auth/email-domains.ts` ↔ `0011`, used again by `0012`)
   - the star/XP math
 
 ## Gotchas

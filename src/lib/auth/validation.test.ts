@@ -4,6 +4,7 @@ import {
   USERNAME_RULE,
   hasErrors,
   validateNewPassword,
+  validateEmailChange,
   validatePasswordChange,
   validateSignup,
   normalizeUsername,
@@ -94,5 +95,23 @@ describe("validatePasswordChange", () => {
       password: "Password minimal 8 karakter.",
       confirm: "Kedua password tidak sama.",
     });
+  });
+});
+
+describe("validateEmailChange", () => {
+  const input = { email: "baru@gmail.com", current: "rahasia123", currentEmail: "lama@jhfgjhas.hjad" };
+
+  it("accepts a new email from a common provider", () => {
+    expect(validateEmailChange(input)).toEqual({ email: undefined, current: undefined });
+  });
+  it("rejects the email the account already has, whatever the capitals", () => {
+    expect(validateEmailChange({ ...input, email: "Lama@JHFGJHAS.hjad" }).email).toBe("Email baru sama dengan email sekarang.");
+  });
+  it("uses the sign-up rules for the new email", () => {
+    expect(validateEmailChange({ ...input, email: "baru@" }).email).toBe("Format email tidak valid.");
+    expect(validateEmailChange({ ...input, email: "baru@jhfgjhas.hjad" }).email).toBe(EMAIL_DOMAIN_RULE);
+  });
+  it("asks for the current password", () => {
+    expect(validateEmailChange({ ...input, current: "" }).current).toBe("Isi password saat ini.");
   });
 });
