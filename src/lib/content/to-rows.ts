@@ -14,6 +14,7 @@ export interface SublevelRow {
   level_key: string;
   ord: number;
   title: string;
+  trial: boolean;
 }
 export interface ItemRow {
   key: string;
@@ -65,7 +66,7 @@ export function toRows(levels: CurriculumLevel[], audioFiles: Map<string, string
       coming_soon: level.comingSoon,
     });
     for (const sub of level.sublevels) {
-      out.sublevels.push({ key: sub.key, level_key: level.key, ord: sub.order, title: sub.title });
+      out.sublevels.push({ key: sub.key, level_key: level.key, ord: sub.order, title: sub.title, trial: sub.trial });
       sub.items.forEach((item, i) => {
         const ext = audioFiles.get(item.key);
         out.items.push({

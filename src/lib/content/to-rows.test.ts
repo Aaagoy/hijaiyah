@@ -20,6 +20,12 @@ describe("toRows", () => {
     expect(rows.items.every((i) => subKeys.has(i.sublevel_key))).toBe(true);
   });
 
+  it("carries the trial flag of each sublevel", () => {
+    const rows = toRows(levels, new Map());
+    expect(rows.sublevels.find((s) => s.key === "huruf-1")!.trial).toBe(true);
+    expect(rows.sublevels.find((s) => s.key === "huruf-3")!.trial).toBe(false);
+  });
+
   it("sets an audio path only for items with a recording", () => {
     const rows = toRows(levels, new Map([["fathah-ba", "m4a"]]));
     expect(rows.items.find((i) => i.key === "fathah-ba")!.audio_path).toBe("items/fathah-ba.m4a");

@@ -21,6 +21,8 @@ export interface CurriculumSublevel {
   key: string;
   order: number;
   title: string;
+  /** Open to visitors without an account ("Coba tanpa akun"). */
+  trial: boolean;
   items: CurriculumItem[];
 }
 
@@ -35,6 +37,8 @@ export interface CurriculumLevel {
 
 const LETTER_GROUPS = [5, 5, 5, 5, 4, 4];
 const MIXED_GROUP = 7;
+/** How many sublevels of the first level visitors may try without an account. */
+const TRIAL_SUBLEVELS = 2;
 
 const VOWEL_INFO: Record<Vowel, { harakat: string; tanwin: string; harakatShape: string; tanwinShape: string }> = {
   a: { harakat: "Fathah", tanwin: "Fathatain", harakatShape: "garis miring di atas huruf", tanwinShape: "dua garis miring di atas huruf" },
@@ -116,6 +120,7 @@ function letterLevel(order: number, key: string, title: string, description: str
       key: `${key}-${i + 1}`,
       order: i + 1,
       title: groupTitle(group),
+      trial: order === 1 && i < TRIAL_SUBLEVELS,
       items: group.map((l) => makeItem(l, group)),
     })),
   };
@@ -133,6 +138,7 @@ function mixedLevel(order: number, key: string, title: string, description: stri
       key: `${key}-${g + 1}`,
       order: g + 1,
       title: groupTitle(group),
+      trial: false,
       items: group.map((l, i) => syllableItem(key, l, VOWELS[(g * MIXED_GROUP + i) % 3], tanwin)),
     })),
   };

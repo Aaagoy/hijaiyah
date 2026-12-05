@@ -1,5 +1,6 @@
 "use server";
 
+import { guestImportEntries } from "@/lib/guest/progress";
 import type { ItemSave } from "@/lib/practice/resume";
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,4 +50,39 @@ export async function saveItemResult(itemId: string, stars: number): Promise<Ite
     sublevelCompleted: data.sublevel_completed,
     sublevelStars: data.sublevel_stars,
   };
+}
+
+export type GuestImport = { ok: true; imported: number; xpGained: number } | { ok: false };
+
+/**
+ * Save what a visitor read correctly before signing up or logging in ("Coba tanpa akun") to the account.
+ * Only items of the trial sublevels count, and each goes through record_item, so the best stars are kept
+ * and XP is given for improvements only, as in an exam. Sending the same list again gives no extra XP.
+ */
+export async function importGuestProgress(stars: Record<string, number>): Promise<GuestImport> {
+  const entries = guestImportEntries(stars);
+  if (entries.length === 0) return { ok: true, imported: 0, xpGained: 0 };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("items")
+    .select("id, sublevels!inner(trial)")
+    .in("id", entries.map(([id]) => id))
+    .eq("sublevels.trial", true);
+  if (error || !data) {
+    console.error("importGuestProgress: trial items lookup failed — is 0010_guest_trial.sql applied?", error?.message);
+    return { ok: false };
+  }
+
+  const trial = new Set(data.map((row: { id: string }) => row.id));
+  let imported = 0;
+  let xpGained = 0;
+  for (const [itemId, itemStars] of entries) {
+    if (!trial.has(itemId)) continue;
+    const save = await saveItemResult(itemId, itemStars);
+    if (!save.ok) return { ok: false };
+    imported++;
+    xpGained += save.xpGained;
+  }
+  return { ok: true, imported, xpGained };
 }

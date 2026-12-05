@@ -1,11 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authRedirect } from "@/lib/auth/routes";
 import { hasSupabaseEnv, supabaseEnv } from "./env";
-
-const PROTECTED = ["/belajar", "/profil"];
-const AUTH_PAGES = ["/masuk", "/daftar"];
-const startsWithAny = (path: string, prefixes: string[]) =>
-  prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
 /** Refreshes the Supabase session cookie and applies the login redirects. */
 export async function updateSession(request: NextRequest) {
@@ -23,15 +19,9 @@ export async function updateSession(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getClaims();
-  const loggedIn = Boolean(data?.claims);
-  const path = request.nextUrl.pathname;
-
-  const redirectTo = (target: string) => {
-    const redirect = NextResponse.redirect(new URL(target, request.url));
-    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-    return redirect;
-  };
-  if (!loggedIn && startsWithAny(path, PROTECTED)) return redirectTo("/masuk");
-  if (loggedIn && startsWithAny(path, AUTH_PAGES)) return redirectTo("/belajar");
-  return response;
+  const target = authRedirect(request.nextUrl.pathname, Boolean(data?.claims));
+  if (!target) return response;
+  const redirect = NextResponse.redirect(new URL(target, request.url));
+  response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+  return redirect;
 }

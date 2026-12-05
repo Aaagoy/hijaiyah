@@ -34,6 +34,11 @@ describe("buildCurriculum", () => {
     expect(levels[0].sublevels.map((s) => s.items.length)).toEqual([5, 5, 5, 5, 4, 4]);
   });
 
+  it("opens only the first two letter sublevels for visitors without an account", () => {
+    const trial = levels.flatMap((l) => l.sublevels).filter((s) => s.trial);
+    expect(trial.map((s) => s.key)).toEqual(["huruf-1", "huruf-2"]);
+  });
+
   it("gives mixed levels 4 sublevels of 7 items", () => {
     for (const mixed of [levels[4], levels[8]]) {
       expect(mixed.sublevels.map((s) => s.items.length)).toEqual([7, 7, 7, 7]);

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { recordAttempt, saveItemResult } from "@/app/belajar/actions";
 import { Stars } from "@/components/sublevel-card";
 import { btn } from "@/components/ui";
 import type { Candidate } from "@/lib/content/curriculum";
 import { starsForAttempts } from "@/lib/game/progression";
+import { saveGuestItem } from "@/lib/guest/use-guest-stars";
 import { feedbackFor, type Feedback } from "@/lib/practice/feedback";
 import { latestRun } from "@/lib/practice/latest-run";
 import { examItemIds, failedItemIds, sublevelDoneBefore, summarizeSaves, type ItemSave } from "@/lib/practice/resume";
@@ -32,6 +34,18 @@ interface Props {
   /** Items already read correctly in an earlier exam run. */
   doneIds: string[];
   nextHref: string | null;
+  /** A visitor without an account ("Coba tanpa akun"): results stay in this browser tab, nothing is logged. */
+  guest?: boolean;
+}
+
+/** Where results go: the account (server) or, for a guest, this browser tab. */
+interface Persistence {
+  guest: boolean;
+  homeHref: string;
+  save: (itemId: string, stars: number) => Promise<ItemSave>;
+  log: typeof log;
+  /** Called once every save of an exam round is in. */
+  onAllSaved: () => void;
 }
 
 /** "belajar" may be limited to the items left after an exam round ("Latihan dulu"). */
@@ -89,7 +103,16 @@ function BigLetter({ arabic, latin }: { arabic: string; latin?: string }) {
   );
 }
 
-export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
+export function PracticeSession({ sublevel, items, doneIds, nextHref, guest = false }: Props) {
+  const router = useRouter();
+  const persist: Persistence = {
+    guest,
+    homeHref: guest ? "/coba" : "/belajar",
+    save: (itemId, stars) => (guest ? saveGuestItem(itemId, stars, items.map((i) => i.id)) : saveItemResult(itemId, stars)),
+    log: guest ? () => {} : log,
+    // The navbar's XP comes from the server: show the new total once the exam's saves are in.
+    onAllSaved: guest ? () => {} : () => router.refresh(),
+  };
   const [view, setView] = useState<View>({ mode: "menu" });
   // Items saved as read correctly, kept up to date while the page stays open (the prop is only the
   // state when the page loaded), so the menu and the next exam never repeat a saved item.
@@ -111,7 +134,7 @@ export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
     return (
       <main className={shell}>
         <p className="rounded-2xl bg-amber-50 p-4 text-amber-800">Bagian ini belum punya soal.</p>
-        <Link href="/belajar" className={btn.secondary}>Kembali</Link>
+        <Link href={persist.homeHref} className={btn.secondary}>Kembali</Link>
       </main>
     );
   }
@@ -136,7 +159,7 @@ export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
               ? `Lanjutkan ujian (${doneCount}/${items.length})`
               : "Mulai ujian"}
         </button>
-        <Link href="/belajar" className="text-center font-semibold text-slate-500 hover:text-slate-700">Kembali ke daftar</Link>
+        <Link href={persist.homeHref} className="text-center font-semibold text-slate-500 hover:text-slate-700">Kembali ke daftar</Link>
       </main>
     );
   }
@@ -148,6 +171,7 @@ export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
           items={view.only ? items.filter((i) => view.only!.includes(i.id)) : items}
           sublevel={sublevel}
           reading={reading}
+          persist={persist}
           onExit={() => setView({ mode: "menu" })}
           onExam={startExam}
         />
@@ -158,6 +182,7 @@ export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
           doneIds={done}
           sublevel={sublevel}
           reading={reading}
+          persist={persist}
           nextHref={nextHref}
           onSaved={markSaved}
           onPractice={(only) => setView({ mode: "belajar", only })}
@@ -170,7 +195,21 @@ export function PracticeSession({ sublevel, items, doneIds, nextHref }: Props) {
 
 type Reading = ReturnType<typeof useReadingCheck>;
 
-function LearnMode({ items, sublevel, reading, onExit, onExam }: { items: PracticeItem[]; sublevel: Props["sublevel"]; reading: Reading; onExit: () => void; onExam: () => void }) {
+function LearnMode({
+  items,
+  sublevel,
+  reading,
+  persist,
+  onExit,
+  onExam,
+}: {
+  items: PracticeItem[];
+  sublevel: Props["sublevel"];
+  reading: Reading;
+  persist: Persistence;
+  onExit: () => void;
+  onExam: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const tries = useRef<Record<string, number>>({});
@@ -186,7 +225,7 @@ function LearnMode({ items, sublevel, reading, onExit, onExam }: { items: Practi
     const result = await reading.check(targetOf(item), item.candidates);
     if (!result) return;
     tries.current[item.id] = (tries.current[item.id] ?? 0) + 1;
-    log(item, "belajar", tries.current[item.id], result);
+    persist.log(item, "belajar", tries.current[item.id], result);
     setFeedback(feedbackFor(item, result));
   };
 
@@ -223,13 +262,14 @@ interface ExamProps {
   doneIds: Set<string>;
   sublevel: Props["sublevel"];
   reading: Reading;
+  persist: Persistence;
   nextHref: string | null;
   onSaved: (itemId: string) => void;
   onPractice: (itemIds: string[]) => void;
   onExit: () => void;
 }
 
-function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPractice, onExit }: ExamProps) {
+function ExamMode({ items, doneIds, sublevel, reading, persist, nextHref, onSaved, onPractice, onExit }: ExamProps) {
   const byId = new Map(items.map((i) => [i.id, i]));
   const [startOrder] = useState(() => shuffle(examItemIds(items.map((i) => i.id), doneIds, sublevel.completed)));
   // Complete before this exam: on page load, or saved in full while the page stayed open (a replay).
@@ -245,7 +285,8 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
   const alreadyDone = items.length - startOrder.length;
 
   const saveItem = (itemId: string, stars: number) => {
-    const save = saveItemResult(itemId, stars)
+    const save = persist
+      .save(itemId, stars)
       .catch((): ItemSave => ({ ok: false }))
       .then((r) => {
         if (r.ok) onSaved(itemId);
@@ -265,8 +306,10 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
     }
     const summary = summarizeSaves(await Promise.all(saves.current.values()));
     if (!isCurrent()) return;
-    if (summary.ok) setResult(summary);
-    else setSaveError(SAVE_ERROR);
+    if (summary.ok) {
+      setResult(summary);
+      persist.onAllSaved();
+    } else setSaveError(SAVE_ERROR);
   };
 
   /** Apply an action; when it ends the round (finished or summary), start collecting the saves. */
@@ -284,6 +327,8 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
       <ExamSummary
         left={remainingIds(state).map((id) => byId.get(id)!)}
         completedBefore={completedBefore}
+        guest={persist.guest}
+        homeHref={persist.homeHref}
         saveStatus={saveStatus}
         onSaveAgain={() => void collect(state.itemStars, true)}
         onRetry={() => act({ type: "retry" })}
@@ -314,9 +359,10 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
         ) : (
           <p className="text-slate-500">Menyimpan hasil… ({total.length} item)</p>
         )}
+        {persist.guest && result && <GuestSaveNote last={!nextHref} />}
         <div className="grid w-full gap-3">
           {nextHref && result && <Link href={nextHref} className={btn.primary}>Lanjut ke bagian berikutnya</Link>}
-          <Link href="/belajar" className={btn.secondary}>Kembali ke daftar</Link>
+          <Link href={persist.homeHref} className={btn.secondary}>Kembali ke daftar</Link>
           <button type="button" className="font-semibold text-slate-500" onClick={onExit}>Ulangi bagian ini</button>
         </div>
       </div>
@@ -332,7 +378,7 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
     const r = await reading.check(targetOf(item), item.candidates);
     if (!r) return;
     const attemptNo = attemptsSoFar + (r.status === "silent" ? 0 : 1);
-    log(item, "ujian", attemptNo, r);
+    persist.log(item, "ujian", attemptNo, r);
     if (r.status === "correct") saveItem(item.id, starsForAttempts(attemptNo));
     act({ type: "verdict", status: r.status, heardKey: r.heardKey });
   };
@@ -384,9 +430,28 @@ function ExamMode({ items, doneIds, sublevel, reading, nextHref, onSaved, onPrac
   );
 }
 
+/** After a guest's exam: the results live in this tab only, and signing up keeps them. */
+function GuestSaveNote({ last }: { last: boolean }) {
+  return (
+    <div className="w-full rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-left text-amber-900">
+      <p className="font-extrabold">{last ? "Mau lanjut ke materi berikutnya?" : "Hasil ini belum tersimpan di akun"}</p>
+      <p className="mt-1 text-sm">
+        Hasilmu hanya disimpan di browser ini dan hilang saat browser ditutup. Daftar gratis atau masuk, dan hasil tadi
+        otomatis pindah ke akunmu{last ? " serta semua materi terbuka" : ""}.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Link href="/daftar" className={btn.primary}>Daftar gratis</Link>
+        <Link href="/masuk" className={btn.secondary}>Masuk</Link>
+      </div>
+    </div>
+  );
+}
+
 interface SummaryProps {
   left: PracticeItem[];
   completedBefore: boolean;
+  guest: boolean;
+  homeHref: string;
   saveStatus: "saving" | "saved" | "error";
   onSaveAgain: () => void;
   onRetry: () => void;
@@ -394,7 +459,7 @@ interface SummaryProps {
 }
 
 /** End of a round with items not read correctly yet: what is left, and what to do next. */
-function ExamSummary({ left, completedBefore, saveStatus, onSaveAgain, onRetry, onPractice }: SummaryProps) {
+function ExamSummary({ left, completedBefore, guest, homeHref, saveStatus, onSaveAgain, onRetry, onPractice }: SummaryProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Keyboard and screen-reader users land on the news, not on the button they last pressed.
   useEffect(() => heading.current?.focus(), []);
@@ -422,7 +487,9 @@ function ExamSummary({ left, completedBefore, saveStatus, onSaveAgain, onRetry, 
         <p className="max-w-sm text-slate-600">
           {completedBefore
             ? "Bagian ini tetap selesai, dan bintang lamamu tidak berkurang."
-            : "Yang sudah benar tersimpan. Bagian berikutnya terbuka setelah semua benar."}
+            : guest
+              ? "Yang sudah benar tersimpan sementara di browser ini. Bagian berikutnya terbuka setelah semua benar."
+              : "Yang sudah benar tersimpan. Bagian berikutnya terbuka setelah semua benar."}
         </p>
       )}
       <div className="grid w-full gap-3">
@@ -432,7 +499,7 @@ function ExamSummary({ left, completedBefore, saveStatus, onSaveAgain, onRetry, 
         <button type="button" className={btn.secondary} onClick={onPractice}>
           Latihan dulu
         </button>
-        <Link href="/belajar" className="text-center font-semibold text-slate-500 hover:text-slate-700">
+        <Link href={homeHref} className="text-center font-semibold text-slate-500 hover:text-slate-700">
           Kembali ke daftar
         </Link>
       </div>

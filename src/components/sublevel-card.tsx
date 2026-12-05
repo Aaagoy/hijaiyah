@@ -11,7 +11,17 @@ export function Stars({ count, className = "" }: { count: number; className?: st
   );
 }
 
-export function SublevelCard({ sub, index, current }: { sub: HomeSublevel; index: number; current: boolean }) {
+export function SublevelCard({
+  sub,
+  index,
+  current,
+  href = `/belajar/${sub.key}`,
+}: {
+  sub: HomeSublevel;
+  index: number;
+  current: boolean;
+  href?: string;
+}) {
   const pct = sub.itemsTotal ? Math.round((sub.itemsDone / sub.itemsTotal) * 100) : 0;
   const body = (
     <div
@@ -41,7 +51,7 @@ export function SublevelCard({ sub, index, current }: { sub: HomeSublevel; index
   );
   if (sub.locked) return <div aria-disabled>{body}</div>;
   return (
-    <Link href={`/belajar/${sub.key}`} className="block h-full">
+    <Link href={href} className="block h-full">
       {body}
     </Link>
   );

@@ -16,13 +16,14 @@ Desain: [`docs/superpowers/specs/2026-11-25-hijaiyah-mvp-design.md`](docs/superp
 2. **Model suara** (±66 MB, tidak di-commit): `npm run model:download`
 3. **Supabase**
    - Buat project di supabase.com.
-   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, lalu `0009_names_and_cooldowns.sql` (berurutan).
+   - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, `0009_names_and_cooldowns.sql`, lalu `0010_guest_trial.sql` (berurutan).
    - Akun testing (semua level terbuka): `update public.profiles set is_tester = true where username = 'tester';`
    - *Authentication → URL Configuration*: isi *Site URL* (mis. `http://localhost:3000`) dan tambahkan
      `http://localhost:3000/auth/confirm` dan `http://localhost:3000/auth/callback` (serta URL produksi) ke *Redirect URLs*.
    - Aktifkan login Google (lihat [Login Google](#login-google)).
    - Salin `.env.example` menjadi `.env.local`, lalu isi URL, anon key, dan service role key.
-4. **Isi konten:** `npm run seed` (cek dulu dengan `npm run seed -- --dry-run`)
+4. **Isi konten:** `npm run seed` (cek dulu dengan `npm run seed -- --dry-run`). Jalankan setelah semua migrasi,
+   karena seed juga mengisi kolom `trial` dari 0010.
 5. **Jalankan:** `npm run dev`, lalu buka http://localhost:3000
 
 ## Login Google
@@ -78,8 +79,22 @@ Mikrofon di browser hanya jalan lewat HTTPS, jadi untuk mencoba di HP web-nya pe
 - **Versi lama tidak cocok dengan 0009.** Upload fotonya ditolak, dan memilih huruf bisa menghapus foto yang sudah
   tersimpan. Jadi jangan jalankan 0009 selama versi lama masih live.
 
+**Memperbarui deploy yang sudah live ke `0010_guest_trial.sql`:** urutannya bebas.
+- Versi baru sebelum 0010: halaman `/coba` menampilkan "Mode coba belum tersedia" dan mengajak daftar. Fitur lain tetap jalan.
+- Versi lama dengan 0010: tidak terpengaruh, karena 0010 hanya menambah kolom `trial` dan izin baca untuk tamu.
+- `npm run seed` versi baru butuh 0010. Jalankan 0010 dulu sebelum seed.
+
 Jika hosting menolak file model yang besar, unggah model ke host lain yang mengizinkan CORS dan isi
 `NEXT_PUBLIC_MODEL_URL`.
+
+## Coba tanpa akun
+
+Pengunjung bisa mencoba 2 bagian pertama Huruf Hijaiyah (`huruf-1` dan `huruf-2`) di `/coba` tanpa daftar: belajar
+dan ujian, dengan bagian kedua terbuka setelah ujian bagian pertama selesai. Hasilnya disimpan di `sessionStorage` tab
+itu, jadi hilang saat tab atau browser ditutup. Setelah daftar atau masuk, halaman `/belajar` memindahkan hasil itu ke
+akun lewat `record_item` (bintang terbaik dan XP dihitung seperti ujian biasa), lalu menghapusnya dari browser.
+Percobaan tamu tidak dicatat di tabel `attempts`. Bagian mana yang terbuka diatur oleh kolom `sublevels.trial`, yang
+diisi seed dari `src/lib/content/curriculum.ts`.
 
 ## Audio contoh
 

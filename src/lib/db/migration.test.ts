@@ -105,8 +105,71 @@ describe("table privileges (new Supabase projects grant nothing by default)", ()
       expect(await can("service_role", `public.${t}`, "insert"), t).toBe(true);
     }
   });
-  it("keeps content hidden from visitors", async () => {
-    expect(await can("anon", "public.items", "select")).toBe(false);
+  it("never lets visitors write content", async () => {
+    for (const t of ["levels", "sublevels", "items"]) {
+      expect(await can("anon", `public.${t}`, "insert"), t).toBe(false);
+      expect(await can("anon", `public.${t}`, "update"), t).toBe(false);
+    }
+  });
+});
+
+describe("0010 trying without an account", () => {
+  async function asAnon<T>(sql: string) {
+    await db.exec("set role anon");
+    try {
+      return (await db.query<T>(sql)).rows;
+    } finally {
+      await db.exec("reset role");
+    }
+  }
+
+  beforeAll(async () => {
+    const level = await db.query<{ id: string }>("select id from public.levels where key = 'huruf'");
+    for (const [key, trial] of [
+      ["coba-buka", true],
+      ["coba-kunci", false],
+    ] as const) {
+      const sub = await db.query<{ id: string }>(
+        "insert into public.sublevels (level_id, key, ord, title, trial) values ($1, $2, 9, 'x', $3) returning id",
+        [level.rows[0].id, key, trial],
+      );
+      await db.query(
+        "insert into public.items (sublevel_id, key, ord, arabic, latin, phonemes, explanation) values ($1, $2, 1, 'x', 'x', 'x', 'x')",
+        [sub.rows[0].id, `${key}-item`],
+      );
+    }
+  });
+
+  it("lets visitors read the trial sublevels and their items only", async () => {
+    expect((await asAnon<{ key: string }>("select key from public.sublevels")).map((r) => r.key)).toEqual(["coba-buka"]);
+    expect((await asAnon<{ key: string }>("select key from public.items")).map((r) => r.key)).toEqual(["coba-buka-item"]);
+  });
+
+  it("starts new sublevels outside the trial", async () => {
+    const row = await db.query<{ trial: boolean }>("select trial from public.sublevels where key = 'huruf-1'");
+    expect(row.rows[0].trial).toBe(false);
+  });
+
+  it("still shows signed-in users every sublevel", async () => {
+    await db.exec("set role authenticated");
+    try {
+      const rows = await db.query<{ key: string }>("select key from public.sublevels where key like 'coba-%' order by key");
+      expect(rows.rows.map((r) => r.key)).toEqual(["coba-buka", "coba-kunci"]);
+    } finally {
+      await db.exec("reset role");
+    }
+  });
+
+  it("opens the first two letter sublevels of a database seeded before 0010", async () => {
+    const fresh = await migrateAround0009(async (old) => {
+      const level = await old.query<{ id: string }>("insert into public.levels (key, ord, title) values ('huruf', 1, 'Huruf') returning id");
+      for (const [i, key] of ["huruf-1", "huruf-2", "huruf-3", "fathah-1"].entries()) {
+        await old.query("insert into public.sublevels (level_id, key, ord, title) values ($1, $2, $3, 'x')", [level.rows[0].id, key, i + 1]);
+      }
+    });
+    const rows = await fresh.query<{ key: string }>("select key from public.sublevels where trial order by key");
+    expect(rows.rows.map((r) => r.key)).toEqual(["huruf-1", "huruf-2"]);
+    await fresh.close();
   });
 });
 

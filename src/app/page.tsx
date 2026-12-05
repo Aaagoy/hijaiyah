@@ -26,9 +26,13 @@ export default function Home() {
             diperiksa. Gratis.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/daftar" className={btn.primary}>Mulai belajar gratis</Link>
-            <Link href="/masuk" className={btn.secondary}>Saya sudah punya akun</Link>
+            <Link href="/coba" className={btn.primary}>Coba sekarang, tanpa daftar</Link>
+            <Link href="/daftar" className={btn.secondary}>Daftar gratis</Link>
           </div>
+          <p className="mt-3 text-sm text-slate-500">
+            Coba 2 bagian pertama tanpa akun. Sudah punya akun?{" "}
+            <Link href="/masuk" className="font-bold text-brand-600 hover:underline">Masuk</Link>
+          </p>
           <p className="mt-4 text-sm text-slate-500">🔒 Suaramu diperiksa di perangkatmu sendiri dan tidak pernah dikirim atau disimpan.</p>
         </div>
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 text-center shadow-[0_6px_0_#e2e8f0]">

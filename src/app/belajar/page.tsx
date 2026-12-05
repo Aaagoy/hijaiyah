@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/app-header";
+import { GuestImport } from "@/components/guest-import";
 import { SublevelCard } from "@/components/sublevel-card";
 import { loadHome, requireProfile } from "@/lib/progress/queries";
 
@@ -17,6 +18,7 @@ export default async function BelajarPage() {
         <p className="mt-1 text-slate-500">
           {current ? "Lanjutkan dari bagian yang ditandai kuning." : "Semua bagian yang tersedia sudah selesai. Hebat!"}
         </p>
+        <GuestImport />
 
         {levels.length === 0 && (
           <p className="mt-8 rounded-2xl bg-amber-50 p-4 text-amber-800">
