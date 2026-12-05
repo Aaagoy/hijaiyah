@@ -9,8 +9,8 @@ Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Supabase (Au
 ## Commands
 
 ```bash
-npm run dev                  # predev copies onnxruntime WASM into public/ort/
-npm run build                # prebuild also downloads the ~66 MB model into public/models/
+npm run dev                  # predev copies onnxruntime WASM into public/ort/ and downloads the ~66 MB model if missing
+npm run build                # prebuild does the same
 npm run lint                 # ESLint (next core-web-vitals + typescript)
 npx tsc --noEmit             # typecheck (no npm script for it)
 npm test                     # vitest run: every src/**/*.test.ts

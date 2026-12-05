@@ -13,7 +13,8 @@ Desain: [`docs/superpowers/specs/2026-11-25-hijaiyah-mvp-design.md`](docs/superp
 ## Menjalankan
 
 1. **Install:** `npm install`
-2. **Model suara** (±66 MB, tidak di-commit): `npm run model:download`
+2. **Model suara** (±66 MB, tidak di-commit): diunduh otomatis saat `npm run dev` atau `npm run build` pertama kali.
+   Bisa juga diunduh manual dengan `npm run model:download`.
 3. **Supabase**
    - Buat project di supabase.com.
    - Buka *SQL Editor*, jalankan isi `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_record_item.sql`, `0004_profile_edit.sql`, `0005_username_spaces.sql`, `0006_tester_flag.sql`, `0007_google_login.sql`, `0008_has_password.sql`, `0009_names_and_cooldowns.sql`, lalu `0010_guest_trial.sql` (berurutan).
@@ -117,7 +118,7 @@ Transkrip tebakan bebas ikut disimpan di tabel `attempts` untuk analisis.
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run dev` / `build` / `start` | Next.js (otomatis menyalin file WASM onnxruntime ke `public/ort/`) |
+| `npm run dev` / `build` / `start` | Next.js (`dev` dan `build` otomatis menyalin file WASM onnxruntime ke `public/ort/` dan mengunduh model kalau belum ada) |
 | `npm test` | Unit test (termasuk tes model asli bila `public/models/` ada, dan tes SQL via PGlite) |
 | `npm run lint` | ESLint |
 | `npm run model:download` | Unduh model Zipformer |
