@@ -92,9 +92,6 @@ export function ModelGate({
   return (
     <div className="rounded-2xl border-2 border-slate-200 bg-white p-5 text-center">
       <p className="font-bold">Menyiapkan pengenal suara…</p>
-      <p className="mt-1 text-sm text-slate-500">
-        Hanya sekali di awal (±66 MB). Setelah itu tersimpan di perangkatmu dan bisa dipakai lebih cepat.
-      </p>
       <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
