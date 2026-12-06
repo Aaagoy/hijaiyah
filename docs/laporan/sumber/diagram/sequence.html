@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+draw(800, 960, () => {
+  const L = [["Pengguna", 66], ["Halaman\nLatihan", 198], ["Perekam\n(MediaRecorder)", 330], ["Web Worker\n(Zipformer)", 462], ["Server Next.js\n(Server Actions)", 594], ["Supabase\n(PostgreSQL)", 730]];
+  const top = 12, bottom = 905;
+  for (const [name, cx] of L) {
+    box(cx - 64, top, 128, 50, name, { fill: name === "Pengguna" ? "#dcfce7" : "#fff", size: 13, bold: true });
+    path([[cx, top + 50], [cx, bottom]], { head: "none", dash: "6 5", sw: 1.2 });
+  }
+  const [P, H, R, W, Sv, DB] = L.map((l) => l[1]);
+  const msg = (a, b, y, label, ret, two) => path([[a, y], [b, y]], { label, dash: ret ? "6 4" : "", head: ret ? "open" : "arrow", size: 13, dy: two ? -20 : -11 });
+  const note = (x, y, str, o) => { const t = text(x, y, str, o); const bb = t.getBBox(); const r = el("rect", { x: bb.x - 3, y: bb.y - 1, width: bb.width + 6, height: bb.height + 2, fill: "#fff" }); svg.insertBefore(r, t); };
+  box(W - 70, 74, 140, 40, "Model sudah dimuat\ndari Cache Storage", { fill: "#fef9c3", rx: 2, size: 12 });
+  msg(P, H, 150, "1: tekan mikrofon");
+  msg(H, R, 195, "2: mulai merekam");
+  msg(P, H, 250, "3: tekan lagi /\n3,5 detik habis", false, true);
+  msg(R, H, 295, "4: audio 16 kHz", true);
+  msg(H, W, 340, "5: periksa(audio, target, kandidat)");
+  path([[W, 372], [W + 34, 372], [W + 34, 410], [W + 3, 410]], {});
+  note(W + 44, 391, "6: deteksi suara,\nfbank, Zipformer,\nscoreCandidates", { anchor: "start", size: 12 });
+  msg(W, H, 465, "7: hasil {status,\nheardKey, skor}", true, true);
+  msg(H, P, 510, "8: umpan balik", true);
+  msg(H, Sv, 555, "9: recordAttempt(skor, transkrip)");
+  msg(Sv, DB, 600, "10: insert attempts");
+  el("rect", { x: 12, y: 630, width: 780, height: 262, fill: "none", stroke: "#6b7280", "stroke-width": 1.4 });
+  el("path", { d: "M12,630 L66,630 L66,645 L57,654 L12,654 Z", fill: "#f3f4f6", stroke: "#6b7280", "stroke-width": 1.4 });
+  text(34, 642, "alt", { bold: true, size: 13 });
+  note(76, 643, "[mode Ujian dan bacaan benar]", { anchor: "start", size: 13, italic: true });
+  msg(H, Sv, 690, "11: saveItemResult(itemId, bintang)");
+  msg(Sv, DB, 735, "12: rpc record_item");
+  msg(DB, Sv, 790, "13: bintang terbaik,\nXP, status bagian", true, true);
+  msg(Sv, H, 835, "14: hasil penyimpanan", true);
+  msg(H, P, 880, "15: bintang", true);
+  text(400, 935, "Pada mode coba tanpa akun, langkah 9–10 tidak dijalankan dan\nlangkah 11–14 diganti penyimpanan di sessionStorage.", { size: 13, italic: true });
+});
+</script></body>

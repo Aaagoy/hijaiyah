@@ -1,0 +1,37 @@
+#BAB I|PENDAHULUAN
+## 1.1 Latar Belakang
+Kemampuan membaca Al-Qur'an diawali dengan mengenal huruf hijaiyah beserta tanda bacanya. Tahap ini penting karena kekeliruan dalam melafalkan satu huruf dapat mengubah makna kata dalam bahasa Arab (Fauzi, 2023). Ketepatan bunyi setiap huruf juga menjadi dasar sebelum seseorang mempelajari hukum bacaan yang lebih kompleks, seperti hukum nun sukun dan tanwin, mad, dan qalqalah dalam ilmu tajwid (Faturrahman dkk., 2026).
+Pada tahap awal, pemula, termasuk anak-anak, umumnya belajar bersama guru yang menyimak bacaan dan langsung membetulkan kesalahan. Cara ini efektif, tetapi bergantung pada ketersediaan guru. Ketika belajar sendiri melalui video, buku, atau aplikasi, pemula dapat mendengarkan contoh bacaan, tetapi tidak mendapat penilaian apakah bacaannya sudah benar. Aplikasi belajar huruf hijaiyah yang telah dikembangkan, baik berbasis web (Iklima & Yustiana, 2022) maupun Android (Daffa & Chrisnawati, 2022), berfokus pada penyajian materi dan belum memeriksa bacaan penggunanya.
+Di sisi lain, penelitian pengenalan suara untuk bacaan Arab terus berkembang. Gerhana dkk. (2022) memakai *Convolutional Neural Network* untuk mendeteksi pelafalan 28 huruf hijaiyah, sedangkan Aminudin dkk. (2024) menyusun korpus audio bacaan Al-Qur'an untuk melatih model Wav2Vec 2.0. Perkembangan lain yang relevan adalah ONNX Runtime Web, yang memungkinkan model pembelajaran mesin dijalankan langsung di peramban (ONNX Runtime, t.t.). Dengan teknologi ini, pemeriksaan suara dapat dilakukan di perangkat pengguna tanpa *server* khusus, dan rekaman suara tidak perlu dikirim ke mana pun. Hal ini penting bagi aplikasi yang sasarannya mencakup anak-anak.
+Berdasarkan kondisi tersebut, penulis membangun BacaIQRA, aplikasi web gratis untuk berlatih membaca huruf hijaiyah, harakat, dan tanwin secara bertahap. Pengguna mendengarkan contoh, membaca melalui mikrofon, lalu menerima umpan balik apakah bacaannya benar. Jika keliru, aplikasi dapat menyebutkan bacaan yang terdengar, misalnya "Kamu membaca bi, seharusnya ba". Pemeriksaan dilakukan di peramban dengan model Zipformer dari proyek Tilawa (yazinsai, t.t.). Materi disusun dalam level dan bagian yang terbuka satu per satu, dilengkapi bintang dan XP sebagai unsur gamifikasi untuk menjaga motivasi belajar (Zafar dkk., 2022). Aplikasi dibangun dengan Next.js dan Supabase sebagai Tugas Akhir Pelatihan Fullstack Developer di BPVP Padang.
+## 1.2 Rumusan Masalah
+Berdasarkan latar belakang tersebut, rumusan masalah dalam tugas akhir ini adalah sebagai berikut.
+1. Bagaimana merancang dan membangun aplikasi web yang dapat memeriksa bacaan huruf hijaiyah, harakat, dan tanwin secara otomatis di peramban pengguna?
+1. Bagaimana menyajikan materi bertahap dan umpan balik yang jelas agar pemula dapat berlatih secara mandiri?
+1. Bagaimana mengimplementasikan, mengamankan data pengguna, dan memasang aplikasi agar dapat diakses publik?
+## 1.3 Batasan Masalah
+Agar pembahasan terarah, tugas akhir ini dibatasi sebagai berikut.
+1. Materi yang aktif mencakup nama 28 huruf hijaiyah, harakat fathah, kasrah, dan dhammah, serta tanwin fathatain, kasratain, dan dhammatain. Materi hukum tajwid dan potongan kata Al-Qur'an masih berstatus "Segera hadir".
+1. Pemeriksaan dilakukan per soal berupa satu huruf atau satu suku kata. Bacaan dibandingkan dengan bacaan target dan daftar bacaan keliru yang telah ditentukan, bukan ditranskripsikan secara bebas. Ketepatan makhraj dan sifat huruf tidak dinilai secara terpisah.
+1. Aplikasi berbasis web dan dijalankan pada peramban yang mendukung mikrofon melalui koneksi HTTPS.
+1. Pengenalan suara memakai model Zipformer dari pustaka @tilawa/core yang dijalankan dengan onnxruntime-web. Model ini berlisensi NPL-1.2 (nonkomersial) sehingga aplikasi disediakan secara gratis.
+1. Autentikasi dan penyimpanan data memakai Supabase. Pengguna dapat mendaftar dengan *email* dan *password* atau dengan akun Google, lalu masuk dengan *email* atau *username*.
+1. Aplikasi diuji coba di Vercel dan dipasang untuk produksi di VPS dengan domain bacaiqra.my.id.
+1. Akurasi pemeriksaan belum diukur dengan rekaman dari banyak pembaca, dan uji pengguna belum dilaksanakan.
+## 1.4 Tujuan
+Tujuan tugas akhir ini adalah sebagai berikut.
+1. Membangun aplikasi web yang memeriksa bacaan huruf hijaiyah, harakat, dan tanwin secara otomatis di peramban pengguna tanpa mengirim rekaman suara ke *server*.
+1. Menyajikan materi bertahap dengan mode Belajar dan mode Ujian serta umpan balik yang menjelaskan letak kesalahan bacaan.
+1. Mengimplementasikan aplikasi secara *fullstack* dengan data pengguna yang dilindungi di basis data, lalu memasangnya agar dapat diakses publik melalui domain bacaiqra.my.id.
+## 1.5 Manfaat
+Tugas akhir ini diharapkan memberikan manfaat sebagai berikut.
+1. Bagi pengguna, BacaIQRA menjadi sarana latihan mandiri yang dapat dipakai kapan saja dengan umpan balik langsung atas bacaannya.
+1. Bagi penulis, proyek ini menjadi penerapan nyata materi Pelatihan Fullstack Developer, dari analisis kebutuhan hingga *deployment*.
+1. Bagi BPVP Padang, proyek ini dapat menjadi contoh karya peserta dan bahan rujukan bagi angkatan berikutnya.
+## 1.6 Sistematika Penulisan
+Laporan ini disusun dalam lima bab dengan sistematika sebagai berikut.
+@def BAB I PENDAHULUAN|Berisi latar belakang, rumusan masalah, batasan masalah, tujuan, manfaat, dan sistematika penulisan.
+@def BAB II LANDASAN TEORI|Berisi teori dan teknologi yang mendasari pembuatan aplikasi, yaitu huruf hijaiyah, harakat dan tanwin, teknologi web, pengenalan suara, metode pengembangan, metode pengujian, gamifikasi, serta penelitian terkait.
+@def BAB III ANALISIS DAN PERANCANGAN SISTEM|Berisi metode pengembangan, analisis sistem berjalan dan sistem usulan, analisis kebutuhan, arsitektur sistem, diagram UML, rancangan basis data, dan rancangan antarmuka.
+@def BAB IV IMPLEMENTASI DAN PENGUJIAN|Berisi lingkungan implementasi, struktur proyek, implementasi fitur, basis data, dan antarmuka, proses *deployment*, hasil pengujian, serta pembahasan.
+@def BAB V PENUTUP|Berisi kesimpulan yang menjawab rumusan masalah dan saran untuk pengembangan berikutnya.

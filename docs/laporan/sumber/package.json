@@ -1,0 +1,13 @@
+{
+  "name": "laporan-ta-bacaiqra",
+  "private": true,
+  "type": "module",
+  "description": "Pembangun berkas Laporan Tugas Akhir BacaIQRA (DOCX dan PDF)",
+  "scripts": {
+    "build": "node build-laporan.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File update-word.ps1"
+  },
+  "dependencies": {
+    "docx": "9.16.2",
+    "fflate": "0.8.3"
+  }
+}

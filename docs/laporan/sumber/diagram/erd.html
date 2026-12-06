@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+// Entity box: name header plus one row per column; key markers on the left. Types are listed in the table-structure table.
+function entity(x, y, name, rows, o = {}) {
+  const w = 220, hh = 30, rh = 21;
+  const h = hh + rows.length * rh + 6;
+  el("rect", { x, y, width: w, height: h, fill: "#fff", stroke: "#374151", "stroke-width": 1.5, rx: 4 });
+  el("rect", { x, y, width: w, height: hh, fill: o.fill || "#bbf7d0", stroke: "#374151", "stroke-width": 1.5, rx: 4 });
+  text(x + w / 2, y + hh / 2, name, { bold: true, size: 14 });
+  const row = {};
+  rows.forEach(([key, col], i) => {
+    const ry = y + hh + 3 + i * rh + rh / 2;
+    row[col] = ry;
+    if (key) text(x + 8, ry, key, { anchor: "start", size: 11, bold: true, color: "#15803d" });
+    text(x + 54, ry, col, { anchor: "start", size: 13, bold: key.includes("PK") });
+  });
+  return { x, y, w, h, l: x, r: x + w, t: y, b: y + h, cx: x + w / 2, row };
+}
+const card = (x, y, s) => text(x, y, s, { size: 14, bold: true, color: "#b91c1c" });
+draw(800, 765, () => {
+  const lv = entity(10, 10, "levels", [["PK", "id"], ["", "key"], ["", "ord"], ["", "title"], ["", "description"], ["", "coming_soon"]]);
+  const sl = entity(290, 10, "sublevels", [["PK", "id"], ["FK", "level_id"], ["", "key"], ["", "ord"], ["", "title"], ["", "trial"]]);
+  const it = entity(570, 10, "items", [["PK", "id"], ["FK", "sublevel_id"], ["", "key"], ["", "ord"], ["", "arabic"], ["", "latin"], ["", "phonemes"], ["", "explanation"], ["", "candidates"], ["", "audio_path"]]);
+  const pr = entity(10, 330, "profiles", [["PK,FK", "id"], ["", "username"], ["", "display_name"], ["", "xp"], ["", "avatar"], ["", "photo"], ["", "is_tester"], ["", "username_changed_at"], ["", "display_name_changed_at"], ["", "photo_uploaded_at"], ["", "created_at"]]);
+  const sp = entity(290, 330, "sublevel_progress", [["PK,FK", "user_id"], ["PK,FK", "sublevel_id"], ["", "best_stars"], ["", "completed_at"]]);
+  const ip = entity(290, 480, "item_progress", [["PK,FK", "user_id"], ["PK,FK", "item_id"], ["", "best_stars"], ["", "updated_at"]]);
+  const at = entity(570, 330, "attempts", [["PK", "id"], ["FK", "user_id"], ["FK", "item_id"], ["", "mode"], ["", "attempt_no"], ["", "status"], ["", "heard_key"], ["", "score"], ["", "transcript"], ["", "created_at"]]);
+  const au = entity(10, 660, "auth.users (Supabase Auth)", [["PK", "id"], ["", "email"], ["", "…"]], { fill: "#e0f2fe" });
+  const line = (pts) => path(pts, { head: "none" });
+
+  line([[lv.r, lv.row.id], [sl.l, sl.row.level_id]]); card(lv.r + 10, lv.row.id - 11, "1"); card(sl.l - 10, sl.row.level_id - 11, "N");
+  line([[sl.r, sl.row.id], [it.l, it.row.sublevel_id]]); card(sl.r + 10, sl.row.id - 11, "1"); card(it.l - 10, it.row.sublevel_id - 11, "N");
+  line([[400, sl.b], [400, sp.t]]); card(410, sl.b + 12, "1"); card(410, sp.t - 12, "N");
+  line([[680, it.b], [680, at.t]]); card(690, it.b + 12, "1"); card(690, at.t - 12, "N");
+  line([[it.l, 230], [545, 230], [545, ip.row.item_id], [ip.r, ip.row.item_id]]); card(it.l - 10, 218, "1"); card(ip.r + 10, ip.row.item_id - 11, "N");
+  line([[pr.r, sp.row.user_id], [sp.l, sp.row.user_id]]); card(pr.r + 10, sp.row.user_id - 11, "1"); card(sp.l - 10, sp.row.user_id - 11, "N");
+  line([[pr.r, ip.row.user_id], [ip.l, ip.row.user_id]]); card(pr.r + 10, ip.row.user_id - 11, "1"); card(ip.l - 10, ip.row.user_id - 11, "N");
+  line([[200, pr.b], [200, 630], [680, 630], [680, at.b]]); card(210, pr.b + 12, "1"); card(690, at.b + 12, "N");
+  line([[120, au.t], [120, pr.b]]); card(130, au.t - 12, "1"); card(130, pr.b + 12, "1");
+});
+</script></body>

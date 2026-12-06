@@ -1,0 +1,41 @@
+# LAMPIRAN
+## Lampiran 1. Repositori dan Berkas Kode Penting
+Kode sumber BacaIQRA disimpan di repositori GitHub https://github.com/Aaagoy/hijaiyah. Berkas yang paling penting untuk memahami cara kerja aplikasi ditunjukkan pada tabel berikut.
+@tab berkas | Berkas kode penting | 6.4,7.6
+| Berkas | Isi |
+| src/lib/content/curriculum.ts | Pembangkit level, bagian, dan soal beserta kandidat bacaan keliru |
+| src/lib/recognition/engine.ts | Deteksi suara, normalisasi, fitur fbank, dan inferensi Zipformer |
+| src/lib/recognition/scoring.ts | Peringkat kandidat dan keputusan benar, belum tepat, atau diam |
+| src/lib/recognition/recognizer.worker.ts | *Web Worker* pengenal suara dan pemuatan model dari *cache* |
+| src/lib/practice/session-state.ts | Alur ujian: bintang, lewati soal, dan rangkuman |
+| src/lib/game/progression.ts | Aturan bintang, XP, dan level pengguna |
+| src/lib/progress/unlock.ts | Pembukaan bagian secara bertahap |
+| src/app/belajar/actions.ts | *Server Actions* pencatatan percobaan, penyimpanan soal, dan impor hasil mode coba |
+| src/proxy.ts | Pembaruan sesi dan pengalihan halaman |
+| supabase/migrations/ | Migrasi skema, RLS, fungsi, dan *trigger* basis data |
+## Lampiran 2. Konfigurasi *Server* Produksi
+Konfigurasi *site* Nginx untuk bacaiqra.my.id: [DATA BELUM TERSEDIA].
+Konfigurasi atau perintah PM2 yang dipakai untuk menjalankan aplikasi: [DATA BELUM TERSEDIA].
+Kunci rahasia dan isi berkas *environment* sengaja tidak dicantumkan.
+## Lampiran 3. Pembagian Huruf pada Setiap Bagian Materi
+Level 1–4 dan 6–8 membagi 28 huruf hijaiyah ke dalam enam bagian, sedangkan level campuran membaginya ke dalam empat bagian dengan harakat atau tanwin yang diacak.
+@tab kelompok6 | Pembagian huruf pada level Huruf Hijaiyah, Fathah, Kasrah, Dhammah, Fathatain, Kasratain, dan Dhammatain | 2.4,8.6,3.0
+| Bagian | Huruf | Jumlah soal |
+| 1 | ا ب ت ث ج | 5 |
+| 2 | ح خ د ذ ر | 5 |
+| 3 | ز س ش ص ض | 5 |
+| 4 | ط ظ ع غ ف | 5 |
+| 5 | ق ك ل م | 4 |
+| 6 | ن و ه ي | 4 |
+@tab kelompok4 | Pembagian huruf pada level Campuran Harakat dan Campuran Tanwin | 2.4,8.6,3.0
+| Bagian | Huruf | Jumlah soal |
+| 1 | ا ب ت ث ج ح خ | 7 |
+| 2 | د ذ ر ز س ش ص | 7 |
+| 3 | ض ط ظ ع غ ف ق | 7 |
+| 4 | ك ل م ن و ه ي | 7 |
+## Lampiran 4. Dokumentasi Kegiatan
+[DATA BELUM TERSEDIA: foto presentasi atau demo tugas akhir dan kode QR menuju bacaiqra.my.id].
+## Lampiran 5. Lembar Bimbingan
+[DATA BELUM TERSEDIA: lembar bimbingan atau logbook pengerjaan tugas akhir bersama instruktur].
+## Lampiran 6. Daftar Riwayat Hidup
+[DATA BELUM TERSEDIA: daftar riwayat hidup penulis].

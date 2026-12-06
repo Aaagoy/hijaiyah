@@ -1,0 +1,37 @@
+# DAFTAR PUSTAKA
+@ref Alim, K. S., Ekowati, N. A., Kisworini, R. Y., & Riyandari, L. (2023). Design and development of web-based application Cangkingan using Scrum method. *Jurnal Teknik Informatika (JUTIF)*, *4*(4), 953–965. https://doi.org/10.52436/1.jutif.2023.4.4.1311
+@ref Aminudin, Nuryasin, I., Amien, S., Wicaksono, G. W., Chandranegara, D. R., Thoifah, I., Rizky, W., Ferdiansyah, D., Azzahra, K., Lathifah, F., & Aulyah, K. (2024). Pengolahan korpus dataset audio bacaan Al-Qur'an menggunakan metode Wav2Vec 2.0. *Jurnal Edukasi dan Penelitian Informatika (JEPIN)*, *10*(1), 104–109. https://doi.org/10.26418/jp.v10i1.71576
+@ref Baehaqi, A., Basit, M. S., Indrajit, R. E., & Kurniawan, R. D. (2023). Front end learning management system development using the NextJS framework. *Jurnal Teknik Informatika (JUTIF)*, *4*(4), 899–911. https://doi.org/10.52436/1.jutif.2023.4.4.1273
+@ref Bariah, S. H., Imania, K. A. N., Nasruloh, I., Purwanti, Y., Rahadian, D., & Ranti, S. S. (2025). Enhancing backend development efficiency with Supabase. *AIP Conference Proceedings*, *3428*, 040007. https://doi.org/10.1063/5.0263718
+@ref Beck, K., Beedle, M., van Bennekum, A., Cockburn, A., Cunningham, W., Fowler, M., Grenning, J., Highsmith, J., Hunt, A., Jeffries, R., Kern, J., Marick, B., Martin, R. C., Mellor, S., Schwaber, K., Sutherland, J., & Thomas, D. (2001). *Manifesto for agile software development*. https://agilemanifesto.org/
+@ref Daffa, R. F., & Chrisnawati, G. (2022). Aplikasi belajar mengaji Let's Memorize berbasis Android. *Jurnal Pendidikan dan Konseling*, *4*(4), 4386–4396. https://journal.universitaspahlawan.ac.id/index.php/jpdk/article/view/6165
+@ref Faturrahman, F., Fadhilah, A. N., Hafidz, M. I., & Sawitri, R. (2026). Tajwid Al-Qur'an: Kajian hukum, macam-macam, dan penerapan dasar. *Pendas: Jurnal Ilmiah Pendidikan Dasar*, *11*(2). https://journal.unpas.ac.id/index.php/pendas/article/view/49615
+@ref Fauzi, M. (2023). Fonologi: Karakteristik huruf hijaiyyah dan makna kosakata bahasa Arab. *Islamika: Jurnal Ilmu-Ilmu Keislaman*, *23*(2), 245–262. https://ejournal.iainkerinci.ac.id/index.php/islamika/article/view/4429
+@ref Gerhana, Y. A., Azis, A. M. H., Ramdania, D. R., Dzulfikar, W. B., Atmadja, A. R., Suparman, D., & Rahayu, A. P. (2022). Automatic detection of hijaiyah letters pronunciation using convolutional neural network algorithm. *JOIN (Jurnal Online Informatika)*, *7*(1), 123–131. https://doi.org/10.15575/join.v7i1.882
+@ref Git. (t.t.). *Git documentation*. Diakses 6 Desember 2026, dari https://git-scm.com/doc
+@ref Graves, A., Fernández, S., Gomez, F., & Schmidhuber, J. (2006). Connectionist temporal classification: Labelling unsegmented sequence data with recurrent neural networks. Dalam *Proceedings of the 23rd International Conference on Machine Learning* (hlm. 369–376). Association for Computing Machinery. https://doi.org/10.1145/1143844.1143891
+@ref Iklima, L. D., & Yustiana, I. (2022). Aplikasi belajar huruf hijaiyah berbasis web TPA Uswatun Hasanah. *Jurnal CoSciTech (Computer Science and Information Technology)*, *3*(3), 364–370. https://doi.org/10.37859/coscitech.v3i3.4386
+@ref Meta Platforms. (t.t.). *React documentation*. Diakses 6 Desember 2026, dari https://react.dev/learn
+@ref Microsoft. (t.t.). *TypeScript documentation*. Diakses 6 Desember 2026, dari https://www.typescriptlang.org/docs/
+@ref Mozilla. (t.t.-a). *Cache*. MDN Web Docs. Diakses 6 Desember 2026, dari https://developer.mozilla.org/en-US/docs/Web/API/Cache
+@ref Mozilla. (t.t.-b). *Client-server overview*. MDN Web Docs. Diakses 6 Desember 2026, dari https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/First_steps/Client-Server_overview
+@ref Mozilla. (t.t.-c). *MediaRecorder*. MDN Web Docs. Diakses 6 Desember 2026, dari https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder
+@ref Mozilla. (t.t.-d). *Using Web Workers*. MDN Web Docs. Diakses 6 Desember 2026, dari https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers
+@ref Mulyati, S., Kusyadi, I., Ashara, M. I., Widodo, P. A., & Wahyudin. (2022). Pengujian black box pada aplikasi hitung nilai mahasiswa menggunakan metode equivalence partitions. *Jurnal Informatika Universitas Pamulang*, *7*(1), [DATA BELUM TERSEDIA: halaman]. https://openjournal.unpam.ac.id/index.php/informatika/article/view/16224
+@ref Nginx. (t.t.). *Module ngx_http_proxy_module*. Diakses 6 Desember 2026, dari https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+@ref ONNX Runtime. (t.t.). *Web*. Diakses 6 Desember 2026, dari https://onnxruntime.ai/docs/tutorials/web/
+@ref Perdana, G. P., & Prihanto, A. (2025). Analisis perbandingan performa web server Apache, Nginx, dan LiteSpeed studi kasus implementasi di VPS. *Journal of Informatics and Computer Science (JINACS)*, *6*(4), 1145–1155. https://doi.org/10.26740/jinacs.v6n04.p1145-1155
+@ref Phie Joarno, R. J., Fajar, M., & Yunus, A. (2022). Implementasi progressive web apps pada website GetHelp menggunakan Next.js. *KHARISMA Tech*, *17*(2), 1–15. https://doi.org/10.55645/kharismatech.v17i2.219
+@ref PM2. (t.t.). *Quick start*. Diakses 6 Desember 2026, dari https://pm2.keymetrics.io/docs/usage/quick-start/
+@ref PostgreSQL Global Development Group. (t.t.). *Row security policies*. PostgreSQL documentation. Diakses 6 Desember 2026, dari https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+@ref Supabase. (t.t.-a). *Auth*. Supabase Docs. Diakses 6 Desember 2026, dari https://supabase.com/docs/guides/auth
+@ref Supabase. (t.t.-b). *Row Level Security*. Supabase Docs. Diakses 6 Desember 2026, dari https://supabase.com/docs/guides/database/postgres/row-level-security
+@ref Susanto, D., & Pramono, M. A. (2025). Pengujian black box aplikasi reservasi lapangan badminton menggunakan teknik equivalence partitioning. *JISCO: Journal of Information System and Computing*, *3*(1), 35–43. https://doi.org/10.30631/jisco.v3i1.120
+@ref Tailwind Labs. (t.t.). *Tailwind CSS documentation*. Diakses 6 Desember 2026, dari https://tailwindcss.com/docs
+@ref Vercel. (t.t.-a). *Next.js documentation*. Diakses 6 Desember 2026, dari https://nextjs.org/docs
+@ref Vercel. (t.t.-b). *Vercel documentation*. Diakses 6 Desember 2026, dari https://vercel.com/docs
+@ref Vitest. (t.t.). *Getting started*. Diakses 6 Desember 2026, dari https://vitest.dev/guide/
+@ref Wayahdi, M. R., & Ruziq, F. (2023). Pemodelan sistem penerimaan anggota baru dengan Unified Modeling Language (UML) (Studi kasus: Programmer Association of Battuta). *Jurnal Minfo Polgan*, *12*(1), 1514–1521. https://doi.org/10.33395/jmp.v12i1.12870
+@ref Yao, Z., Guo, L., Yang, X., Kang, W., Kuang, F., Yang, Y., Jin, Z., Lin, L., & Povey, D. (2024). Zipformer: A faster and better encoder for automatic speech recognition. Dalam *The Twelfth International Conference on Learning Representations (ICLR 2024)*. https://arxiv.org/abs/2310.11230
+@ref yazinsai. (t.t.). *Tilawa: Offline Quran recognition* (Versi @tilawa/core 0.4.0) [Perangkat lunak]. GitHub. Diakses 6 Desember 2026, dari https://github.com/yazinsai/tilawa
+@ref Zafar, A., Patah, B. M., & Fatya, S. N. (2022). Use of gamification to increasing motivation in learning. *Curricula: Journal of Curriculum Development*, *1*(1), 33–42. https://doi.org/10.17509/curricula.v1i1.47860

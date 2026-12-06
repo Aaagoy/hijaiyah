@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+const P = "#dcfce7", S = "#e0f2fe";
+draw(790, 770, () => {
+  box(14, 12, 20, 20, "", { fill: P, rx: 4 }); text(42, 22, "Aktivitas pengguna", { anchor: "start", size: 14 });
+  box(200, 12, 20, 20, "", { fill: S, rx: 4 }); text(228, 22, "Aktivitas sistem", { anchor: "start", size: 14 });
+  const st = startNode(395, 55);
+  const open = act(395, 112, 300, 44, "Membuka halaman Daftar atau Masuk", { fill: P });
+  const how = diamond(395, 190, 190, 60, "Cara yang dipilih?", { size: 14 });
+  path([[st.cx, st.b], [open.cx, open.t]]);
+  path([[open.cx, open.b], [how.cx, how.t]]);
+
+  // Sign up with email
+  const f1 = act(130, 285, 230, 56, "Mengisi username, email,\ndan password", { fill: P });
+  const v1 = diamond(130, 385, 200, 84, "Format valid dan\ndomain email umum?", { size: 14 });
+  const mk = act(130, 505, 230, 76, "Membuat akun; trigger\nmemeriksa domain dan\nmembuat profil", { fill: S });
+  path([[how.l, how.cy], [130, how.cy], [130, f1.t]], { label: "daftar (email)", at: 0, dy: -11, size: 13 });
+  path([[f1.cx, f1.b], [v1.cx, v1.t]]);
+  path([[v1.cx, v1.b], [mk.cx, mk.t]], { label: "ya", dx: 14, size: 13 });
+  path([[v1.r, v1.cy], [262, v1.cy], [262, f1.cy], [f1.r, f1.cy]], { label: "tidak", at: 0, dy: -10, size: 13, bg: false });
+
+  // Sign in with email or username
+  const f2 = act(395, 285, 230, 56, "Mengisi email atau\nusername dan password", { fill: P });
+  const look = act(395, 380, 230, 76, "Jika username: server\nmencari email pemiliknya\n(login_email)", { fill: S });
+  const sign = act(395, 478, 230, 50, "Masuk dengan email\ndan password", { fill: S });
+  const ok = diamond(395, 568, 150, 60, "Berhasil?", { size: 14 });
+  path([[how.cx, how.b], [f2.cx, f2.t]], { label: "masuk", dx: 26, size: 13 });
+  path([[f2.cx, f2.b], [look.cx, look.t]]);
+  path([[look.cx, look.b], [sign.cx, sign.t]]);
+  path([[sign.cx, sign.b], [ok.cx, ok.t]]);
+  path([[ok.r, ok.cy], [527, ok.cy], [527, f2.cy], [f2.r, f2.cy]], { label: "tidak", at: 0, dy: -10, size: 13, bg: false });
+
+  // Google
+  const g1 = act(660, 285, 230, 50, "Memilih akun Google", { fill: P });
+  const g2 = act(660, 375, 230, 64, "Google memverifikasi, lalu\nkembali ke /auth/callback", { fill: S });
+  const g3 = act(660, 500, 230, 120, "Akun baru: profil dibuat.\nEmail sudah terdaftar: akun\ndigabung; on_google_linked\nmenghapus password, sesi,\ndan token lama", { fill: S });
+  path([[how.r, how.cy], [660, how.cy], [660, g1.t]], { label: "Google", at: 0, dy: -11, size: 13 });
+  path([[g1.cx, g1.b], [g2.cx, g2.t]]);
+  path([[g2.cx, g2.b], [g3.cx, g3.t]]);
+
+  const home = act(395, 670, 260, 46, "Membuka halaman /belajar", { fill: S });
+  const en = endNode(395, 742);
+  path([[mk.cx, mk.b], [mk.cx, home.cy], [home.l, home.cy]]);
+  path([[ok.cx, ok.b], [home.cx, home.t]], { label: "ya", dx: 14, size: 13 });
+  path([[g3.cx, g3.b], [g3.cx, home.cy], [home.r, home.cy]]);
+  path([[home.cx, home.b], [en.cx, en.t]]);
+});
+</script></body>

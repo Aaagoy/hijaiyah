@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+draw(800, 640, () => {
+  group(10, 90, 230, 440, "Tanpa akun", { fill: "#f0fdf4", stroke: "#16a34a", size: 15 });
+  group(260, 90, 530, 215, "Daftar dan masuk", { fill: "#fff7ed", stroke: "#ea580c", size: 15, titleAnchor: "end" });
+  group(260, 325, 530, 300, "Perlu masuk", { fill: "#f0f9ff", stroke: "#0284c7", size: 15, titleAnchor: "end" });
+  const root = box(300, 10, 200, 48, "/  Halaman awal", { fill: "#bbf7d0", bold: true, size: 15 });
+  const coba = box(25, 135, 200, 56, "/coba\ndua bagian percobaan", { size: 14 });
+  const cobaB = box(25, 240, 200, 64, "/coba/[bagian]\nBelajar dan Ujian (tamu)", { size: 14 });
+  const ss = box(25, 360, 200, 56, "Hasil disimpan di\nsessionStorage", { size: 14, fill: "#fef9c3" });
+  const daftar = box(280, 130, 110, 46, "/daftar", { size: 14 });
+  const masuk = box(410, 130, 110, 46, "/masuk", { size: 14 });
+  const cb = box(580, 125, 190, 56, "Google OAuth\n/auth/callback", { size: 14 });
+  const bel = box(300, 375, 250, 56, "/belajar\nlevel, kartu bagian, XP", { size: 14 });
+  const prof = box(580, 368, 195, 70, "/profil\nnama, avatar,\npassword, email", { size: 14 });
+  const belB = box(300, 480, 250, 56, "/belajar/[bagian]\nmenu bagian", { size: 14 });
+  const mb = box(300, 565, 120, 44, "Mode Belajar", { size: 14, fill: "#dcfce7" });
+  const mu = box(430, 565, 120, 44, "Mode Ujian", { size: 14, fill: "#dcfce7" });
+
+  path([[root.l, root.cy], [coba.cx, root.cy], [coba.cx, coba.t]]);
+  path([[coba.cx, coba.b], [cobaB.cx, cobaB.t]]);
+  path([[cobaB.cx, cobaB.b], [ss.cx, ss.t]]);
+  path([[daftar.cx, root.b], [daftar.cx, daftar.t]]);
+  path([[masuk.cx, root.b], [masuk.cx, masuk.t]]);
+  path([[masuk.r, masuk.cy], [cb.l, masuk.cy]], { label: "Google", dy: -11, size: 13, bg: false });
+  path([[daftar.cx, daftar.b], [daftar.cx, bel.t]]);
+  path([[masuk.cx, masuk.b], [masuk.cx, bel.t]]);
+  path([[640, cb.b], [640, 350], [520, 350], [520, bel.t]]);
+  path([[ss.cx, ss.b], [ss.cx, 460], [250, 460], [250, daftar.cy], [daftar.l, daftar.cy]], { dash: "6 4", label: "daftar untuk\nmenyimpan hasil", at: 1, dx: -50, dy: 24, size: 13, bg: false });
+  path([[bel.r, bel.cy], [prof.l, bel.cy]]);
+  path([[bel.cx, bel.b], [belB.cx, belB.t]]);
+  path([[belB.cx, belB.b], [belB.cx, 550], [mb.cx, 550], [mb.cx, mb.t]]);
+  path([[belB.cx, 550], [mu.cx, 550], [mu.cx, mu.t]]);
+});
+</script></body>

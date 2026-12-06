@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+draw(810, 205, () => {
+  const y = 50, h = 92, w = 140, gap = 20;
+  const labels = ["1. Rancangan\nfitur (dokumen\nspesifikasi)", "2. Rencana\nimplementasi", "3. Tes otomatis\nditulis lebih\ndahulu", "4. Pengkodean,\ntypecheck, lint,\ndan build", "5. Rilis dan uji\ncoba di situs"];
+  const b = labels.map((t, i) => box(14 + i * (w + gap), y, w, h, t, { size: 14, fill: i === 4 ? "#bbf7d0" : "#dcfce7" }));
+  for (let i = 0; i < 4; i++) path([[b[i].r, b[i].cy], [b[i + 1].l, b[i + 1].cy]]);
+  path([[b[3].cx, b[3].t], [b[3].cx, 26], [b[2].cx, 26], [b[2].cx, b[2].t]], { dash: "6 4", label: "tes gagal: perbaiki kode", at: 1, dy: -13, size: 14, bg: false });
+  path([[b[4].cx, b[4].b], [b[4].cx, 180], [b[0].cx, 180], [b[0].cx, b[0].b]], { label: "Masukan dari uji coba dan presentasi menjadi bahan iterasi berikutnya", at: 1, size: 14 });
+});
+</script></body>

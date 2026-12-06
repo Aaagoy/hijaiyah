@@ -1,0 +1,252 @@
+#BAB IV|IMPLEMENTASI DAN PENGUJIAN
+Bab ini menguraikan implementasi rancangan pada Bab III, proses *deployment*, hasil pengujian, dan pembahasannya.
+## 4.1 Lingkungan Implementasi
+Lingkungan yang dipakai untuk membangun BacaIQRA ditunjukkan pada {tab:lingkungan}. Versi pustaka diambil dari paket yang terpasang di proyek.
+@tab lingkungan | Spesifikasi lingkungan implementasi | 4.4,9.6
+| Komponen | Spesifikasi |
+| Laptop pengembangan | [DATA BELUM TERSEDIA: merek, prosesor, RAM, penyimpanan, sistem operasi] |
+| *Runtime* | Node.js 24.19.0 dan npm 11.17.0 |
+| *Framework* dan pustaka antarmuka | Next.js 16.4.6, React 19.3.0, TypeScript 5.9.3, Tailwind CSS 4.3.3 |
+| *Backend* dan basis data | Supabase (Auth, PostgreSQL, Storage) melalui @supabase/supabase-js 2.119.2 dan @supabase/ssr 0.12.7 |
+| Pengenal suara | @tilawa/core 0.4.0 (model Zipformer int8, 69,2 MB) dan onnxruntime-web 1.31.1 |
+| Pengujian | Vitest 5.1.1, PGlite 0.6.0, ESLint 9.39.5 |
+| Pengendali versi | Git 2.55 dan GitHub (repositori Aaagoy/hijaiyah) |
+| Hosting | Vercel untuk uji coba; VPS [DATA BELUM TERSEDIA: penyedia dan spesifikasi] dengan Nginx 1.18.0 dan PM2 untuk produksi |
+## 4.2 Struktur Proyek
+Kode BacaIQRA disusun mengikuti konvensi Next.js *App Router*. Logika inti ditempatkan pada modul TypeScript murni di folder src/lib agar dapat diuji otomatis, sedangkan komponen antarmuka dibuat tipis. Fungsi folder utama ditunjukkan pada {tab:folder}.
+@tab folder | Struktur folder proyek | 4.6,9.4
+| Folder | Fungsi |
+| src/app | Halaman dan *Server Actions*: halaman awal, coba, daftar, masuk, belajar, dan profil |
+| src/components | Komponen antarmuka, termasuk komponen sesi latihan di src/components/practice |
+| src/lib/content | Pembangkit kurikulum, daftar 28 huruf, dan fonem bacaan |
+| src/lib/recognition | Perekam, *Web Worker*, mesin pengenal suara, *cache* model, dan penilaian bacaan |
+| src/lib/practice | Alur ujian, umpan balik, dan penentuan soal saat ujian dilanjutkan |
+| src/lib/game | Aturan bintang, XP, dan level pengguna |
+| src/lib/progress | Pembukaan bagian bertahap dan pembacaan progres |
+| src/lib/guest | Penyimpanan hasil mode coba di sessionStorage |
+| src/lib/auth, src/lib/profile | Validasi akun, daftar domain *email*, nama tampilan, avatar, dan batas perubahan |
+| src/lib/supabase | Klien Supabase untuk peramban, *server*, dan *service role* |
+| supabase/migrations | Dua belas berkas migrasi SQL |
+| scripts | Unduh model, salin berkas WebAssembly, isi konten (*seed*), dan daftar rekaman |
+| content/audio | 196 rekaman contoh bacaan |
+| public/models, public/ort | Model Zipformer dan berkas onnxruntime-web yang disiapkan saat *build* |
+## 4.3 Implementasi Fitur
+Subbab ini menguraikan implementasi setiap fitur beserta tampilannya. Gambar tampilan diambil dari situs produksi bacaiqra.my.id.
+### 4.3.1 Materi Bertahap dan Audio Contoh
+Materi dibangkitkan oleh fungsi buildCurriculum di berkas src/lib/content/curriculum.ts, lalu dimasukkan ke basis data dengan perintah npm run seed. Setiap soal menyimpan tulisan Arab, bacaan Latin, fonem target, penjelasan, dan daftar kandidat bacaan keliru. Kandidat tersebut terdiri atas harakat lain, versi dengan atau tanpa tanwin, dan huruf yang bentuknya mirip. Susunan materi ditunjukkan pada {tab:materi}.
+@tab materi | Susunan level materi | 1.0,4.6,2.4,2.0,4.0
+| No | Level | Bagian | Soal | Keterangan |
+| 1 | Huruf Hijaiyah | 6 | 28 | Menyebut nama huruf |
+| 2 | Fathah | 6 | 28 | Vokal a |
+| 3 | Kasrah | 6 | 28 | Vokal i |
+| 4 | Dhammah | 6 | 28 | Vokal u |
+| 5 | Campuran Harakat | 4 | 28 | Fathah, kasrah, dan dhammah acak |
+| 6 | Fathatain | 6 | 28 | Tanwin an |
+| 7 | Kasratain | 6 | 28 | Tanwin in |
+| 8 | Dhammatain | 6 | 28 | Tanwin un |
+| 9 | Campuran Tanwin | 4 | 28 | Tiga tanwin acak |
+| 10 | Hukum Tajwid | – | – | Segera hadir |
+| 11 | Potongan Kata Al-Qur'an | – | – | Segera hadir |
+|  | **Jumlah** | **50** | **252** |  |
+Setiap soal dilengkapi rekaman contoh. Soal dengan bacaan yang sama memakai satu rekaman bersama, sehingga 252 soal cukup dilayani oleh 196 rekaman, yaitu tujuh jenis bacaan untuk setiap huruf. Rekaman disimpan di *bucket* audio Supabase Storage. Halaman awal dan daftar level materinya ditunjukkan pada {fig:landing} dan {fig:landingmateri}.
+@fig landing | shot:01-landing | Halaman awal BacaIQRA | 14
+@fig landingmateri | shot:02-landing-materi | Daftar level materi pada halaman awal | 14
+### 4.3.2 Pendaftaran dan Masuk
+Halaman daftar menyediakan formulir *username*, *email*, dan *password*, serta tombol "Lanjutkan dengan Google", seperti pada {fig:daftar}. Formulir memeriksa bahwa *username* terdiri atas 3–20 karakter, *password* minimal 8 karakter, dan *email* berasal dari salah satu dari 21 domain penyedia umum, misalnya gmail.com, yahoo.com, dan outlook.com. Aturan domain yang sama dipasang sebagai *trigger* pada tabel auth.users, sehingga pendaftaran yang dikirim langsung ke Supabase juga ditolak. Contoh penolakan ditunjukkan pada {fig:daftartolak}.
+@fig daftar | shot:03-daftar | Halaman daftar | 14
+@fig daftartolak | shot:04-daftar-email-ditolak | Pendaftaran dengan domain *email* yang tidak umum ditolak | 14
+Konfirmasi *email* dinonaktifkan agar anak dapat langsung belajar setelah mendaftar. Akibatnya, pemilik *email* tidak diverifikasi saat pendaftaran. Untuk mencegah pengambilalihan akun, *trigger* on_google_linked menghapus *password*, sesi, dan token lama ketika akun Google pertama kali digabungkan dengan akun *email* yang sama. Google dianggap membuktikan kepemilikan *email* tersebut.
+Halaman masuk menerima *email* atau *username*, seperti pada {fig:masuk}. Jika yang dimasukkan adalah *username*, *server* mencari *email* pemiliknya dengan fungsi login_email memakai kunci *service role*, lalu melanjutkan proses masuk dengan *email* dan *password*. Dengan cara ini, *email* pengguna tidak pernah dikirim ke peramban. Setelah masuk, berkas src/proxy.ts memperbarui *cookie* sesi dan mengarahkan pengguna: pengguna yang belum masuk tidak dapat membuka /belajar dan /profil, sedangkan pengguna yang sudah masuk diarahkan keluar dari /masuk, /daftar, dan /coba.
+@fig masuk | shot:05-masuk | Halaman masuk | 14
+### 4.3.3 Beranda Belajar dan Pembukaan Bertahap
+Halaman /belajar menampilkan level dan kartu bagian, seperti pada {fig:beranda}. Bagian dibuka satu per satu sesuai urutan seluruh materi. Bagian berikutnya terbuka setelah semua soal pada bagian sebelumnya dijawab benar. Kartu bagian yang terkunci ditandai gembok. Akun dengan kolom is_tester bernilai true membuka semua bagian untuk keperluan demo. Kolom ini hanya dapat diubah melalui editor SQL Supabase. Setelah memilih bagian, pengguna memilih mode Belajar atau mode Ujian, seperti pada {fig:menubagian}.
+@fig beranda | shot:07-belajar-beranda | Halaman Belajar dengan kartu bagian | 14
+@fig menubagian | shot:08-menu-bagian | Menu bagian: belajar dulu atau mulai ujian | 14
+### 4.3.4 Perekaman dan Pemeriksaan Bacaan
+Saat halaman latihan pertama kali dibuka, peramban mengunduh model sekitar 66 MB dan menyimpannya di *Cache Storage*. Selama proses ini, layar pemuatan pada {fig:memuat} ditampilkan. Kunjungan berikutnya memakai model yang sudah tersimpan, sehingga tidak perlu mengunduh ulang. Satu *Web Worker* dipakai bersama oleh seluruh komponen dalam satu tab.
+@fig memuat | shot:09-memuat-model | Layar memuat pengenal suara | 14
+Pemeriksaan bacaan berlangsung dalam langkah-langkah berikut.
+1. Pengguna menekan tombol mikrofon, seperti pada {fig:merekam}. MediaRecorder merekam paling lama 3,5 detik, lalu hasilnya diubah menjadi audio mono 16 kHz.
+1. Di *Web Worker*, bagian yang bersuara dideteksi dari energi audio, dipotong, dan dinormalisasi agar mikrofon yang pelan tetap terdengar.
+1. Audio diubah menjadi fitur fbank, lalu model Zipformer menghasilkan peluang fonem untuk setiap *frame*.
+1. Bacaan target, semua kandidat bacaan keliru, dan kemungkinan diam diberi peringkat berdasarkan selisih *log-likelihood* paksa dan *log-likelihood* bebas pada seluruh rekaman, dengan penalti untuk suara tambahan di luar bacaan.
+1. Bacaan dinyatakan benar jika target menjadi peringkat pertama dan skor per tokennya tidak kurang dari ambang ACCEPT_SCORE, yaitu −3.
+@fig merekam | shot:11-merekam | Tombol mikrofon saat merekam | 14
+Potongan kode berikut menunjukkan keputusan akhir pada fungsi scoreCandidates di berkas src/lib/recognition/scoring.ts.
+@code
+let bestKey = options.speechDetected ? target.key : SILENCE_KEY;
+for (const [key, value] of fits) {
+  if (options.speechDetected && key === SILENCE_KEY) continue;
+  if (value.total > fits.get(bestKey)!.total) bestKey = key;
+}
+if (bestKey === SILENCE_KEY) return { status: "silent", ... };
+if (fits.get(bestKey)!.perToken < ACCEPT_SCORE)
+  return { status: "wrong", heardKey: null, ... };
+if (bestKey === target.key) return { status: "correct", ... };
+return { status: "wrong", heardKey: bestKey, ... };
+@end
+Peringkat memakai skor seluruh rekaman agar bacaan pendek, bacaan panjang, dan diam dapat bersaing secara adil. Cara ini dipilih setelah versi awal, yang memeringkat dengan skor rata-rata per token, keliru menilai derau latar sebagai bacaan bertanwin. Jika pemenangnya pun memiliki skor di bawah ambang, hasilnya "belum tepat" tanpa menyebutkan bacaan keliru tertentu, sehingga derau tidak pernah dilaporkan sebagai bacaan tertentu. Setiap percobaan dicatat ke tabel attempts beserta skor dan transkripnya untuk menyetel ambang tersebut di kemudian hari.
+### 4.3.5 Mode Belajar dan Umpan Balik
+Mode Belajar menampilkan satu kartu untuk setiap soal: huruf berukuran besar, penjelasan cara membaca, tombol untuk mendengarkan contoh, dan tombol mikrofon, seperti pada {fig:kartu}. Mode ini tidak memberikan nilai, sehingga pengguna bebas mencoba berulang kali.
+@fig kartu | shot:10-belajar-kartu | Kartu soal pada mode Belajar | 14
+Hasil pemeriksaan ditampilkan dalam tiga jenis umpan balik. "Benar!" ditampilkan jika bacaan tepat ({fig:benar}). "Belum tepat" ditampilkan jika bacaan keliru, disertai bacaan yang terdengar, misalnya "Kamu membaca bi, seharusnya ba", dan penjelasan cara membaca ({fig:salah}). "Suara tidak terdengar" ditampilkan jika rekaman tidak berisi suara yang cukup jelas ({fig:diam}). Setelah umpan balik muncul, pengguna dapat mendengarkan kembali bacaan yang benar.
+@fig benar | shot:12-hasil-benar | Umpan balik bacaan benar | 14
+@fig salah | shot:13-hasil-salah | Umpan balik bacaan belum tepat | 14
+@fig diam | shot:14-tidak-terdengar | Umpan balik suara tidak terdengar | 14
+### 4.3.6 Mode Ujian, Bintang, dan XP
+Pada mode Ujian, soal diacak dan kemajuan ditampilkan dengan *progress bar*, seperti pada {fig:ujian}. Bintang setiap soal bergantung pada percobaan ke berapa soal tersebut dijawab benar. Aturan bintang dan XP ditunjukkan pada {tab:aturan}.
+@fig ujian | shot:15-ujian | Mode Ujian dengan *progress bar* | 14
+@tab aturan | Aturan bintang, XP, dan level | 5.0,9.0
+| Aturan | Ketentuan |
+| Bintang soal | Benar pada percobaan ke-1: 3 bintang; ke-2 sampai ke-4: 2 bintang; ke-5 dan seterusnya: 1 bintang |
+| Bintang bagian | Rata-rata bintang soal, dibulatkan ke bawah; yang disimpan adalah hasil terbaik |
+| XP | 10 XP untuk setiap bintang peningkatan; mengulang dengan hasil yang sama tidak menambah XP |
+| Level pengguna | Level n membutuhkan 25 × (n − 1) × (n + 2) XP; level 2 = 100 XP, level 3 = 250 XP |
+| Lewati soal | Tombol "Lewati dulu" muncul setelah 3 kali gagal; diam dihitung sebagai gagal, tetapi tidak dihitung sebagai percobaan |
+| Selesai bagian | Semua soal harus dijawab benar sebelum bagian berikutnya terbuka |
+Aturan bintang ditulis sebagai fungsi murni di berkas src/lib/game/progression.ts, seperti pada potongan kode berikut. Aturan yang sama ditulis ulang di fungsi SQL record_item, dan keduanya dijaga tetap sama.
+@code
+export function starsForAttempts(attempts: number): Stars {
+  if (attempts <= 1) return 3;
+  if (attempts <= 4) return 2;
+  return 1;
+}
+
+export function xpDelta(oldBest: number, newStars: number): number {
+  return Math.max(0, newStars - oldBest) * XP_PER_STAR;
+}
+@end
+Setiap soal yang dijawab benar langsung disimpan melalui *Server Action* saveItemResult yang memanggil fungsi basis data record_item. Fungsi ini menyimpan bintang terbaik, menambahkan XP hanya dari peningkatan, dan mengunci baris profil agar dua tab yang terbuka bersamaan tidak memperoleh XP ganda. Bintang yang diperoleh ditampilkan seperti pada {fig:bintang}.
+@fig bintang | shot:16-ujian-bintang | Bintang setelah jawaban benar pada mode Ujian | 14
+Jika pengguna gagal tiga kali pada satu soal, tombol "Lewati dulu" muncul ({fig:lewati}). Soal yang dilewati dikumpulkan dan ditampilkan pada rangkuman akhir putaran ({fig:rangkuman}), lalu pengguna dapat mengulang soal tersebut, berlatih dulu, atau kembali. Setelah semua soal benar, layar "Bagian selesai!" menampilkan bintang dan XP yang diperoleh ({fig:selesai}). Jika pengguna keluar di tengah ujian, ujian dapat dilanjutkan dari soal yang belum dijawab benar.
+@fig lewati | shot:17-lewati-dulu | Tombol lewati setelah tiga kali gagal | 14
+@fig rangkuman | shot:18-rangkuman | Rangkuman akhir putaran | 14
+@fig selesai | shot:19-bagian-selesai | Layar bagian selesai | 14
+### 4.3.7 Coba Tanpa Akun
+Pengunjung dapat mencoba dua bagian pertama level Huruf Hijaiyah di halaman /coba tanpa mendaftar, seperti pada {fig:coba}. Bagian kedua terbuka setelah ujian bagian pertama selesai. Bagian yang boleh dicoba ditandai kolom trial pada tabel sublevels, dan kebijakan RLS hanya mengizinkan pengunjung membaca bagian tersebut beserta soalnya.
+@fig coba | shot:06-coba | Halaman coba tanpa akun | 14
+Hasil mode coba disimpan di sessionStorage, sehingga hilang ketika tab atau peramban ditutup, dan percobaan pengunjung tidak dicatat ke tabel attempts. Setelah pengunjung mendaftar atau masuk, halaman /belajar mengirim hasil tersebut ke *Server Action* importGuestProgress. Aksi ini hanya menerima soal percobaan, memanggil record_item untuk setiap soal, lalu menghapus salinan di peramban. Pemberitahuan pemindahan hasil ditunjukkan pada {fig:impor}.
+@fig impor | shot:26-impor-tamu | Pemberitahuan hasil mode coba telah disimpan ke akun | 14
+### 4.3.8 Profil Pengguna
+Halaman profil menampilkan avatar, nama tampilan, dan statistik pengguna, seperti pada {fig:profil}. Pengguna dapat mengubah nama tampilan yang boleh mengandung emoji, *username* yang unik dan dipakai untuk masuk, serta avatar berupa huruf hijaiyah atau foto ({fig:profiledit}). Foto diperkecil di peramban menjadi 256 × 256 piksel sebelum diunggah. Perubahan nama, *username*, dan foto dibatasi satu kali setiap 7 hari. Batas ini diterapkan di basis data, sedangkan aplikasi menampilkan tanggal boleh mengubah dalam zona WIB.
+@fig profil | shot:20-profil | Halaman profil | 14
+@fig profiledit | shot:21-profil-edit | Formulir pengubahan nama tampilan, username, dan avatar | 14
+Pengguna juga dapat membuat *password*, misalnya akun yang dibuat dengan Google, atau mengganti *password* dengan memasukkan *password* lama ({fig:password}). *Password* lama diperiksa melalui proses masuk Supabase, sehingga tetap terkena batas percobaan masuk. Akun *email* yang tidak terhubung dengan Google dapat mengganti *email* dengan memasukkan *password* saat ini. Akun lama yang memakai domain tidak umum melihat peringatan di halaman Belajar sampai *email*-nya diganti.
+@fig password | shot:22-profil-password | Formulir pembuatan atau penggantian *password* | 14
+## 4.4 Implementasi Basis Data
+Skema basis data dibangun dari dua belas berkas migrasi SQL yang dijalankan berurutan di editor SQL Supabase. Fungsi setiap migrasi ditunjukkan pada {tab:migrasi}.
+@tab migrasi | Daftar migrasi basis data | 1.2,4.6,8.2
+| No | Berkas | Isi |
+| 1 | 0001_init.sql | Tabel materi, profil, progres, dan percobaan; RLS; *trigger* pembuatan profil |
+| 2 | 0002_grants.sql | Hak akses tabel yang eksplisit untuk peran anon dan authenticated |
+| 3 | 0003_record_item.sql | Fungsi record_item untuk menyimpan progres per soal |
+| 4 | 0004_profile_edit.sql | Pengubahan *username*, avatar, dan *bucket* avatars |
+| 5 | 0005_username_spaces.sql | *Username* boleh mengandung spasi tunggal |
+| 6 | 0006_tester_flag.sql | Kolom is_tester |
+| 7 | 0007_google_login.sql | Masuk dengan Google dan pengamanan penggabungan akun |
+| 8 | 0008_has_password.sql | Fungsi has_password untuk halaman profil |
+| 9 | 0009_names_and_cooldowns.sql | Nama tampilan, masuk dengan *username*, dan batas perubahan 7 hari |
+| 10 | 0010_guest_trial.sql | Kolom trial dan izin baca untuk mode coba |
+| 11 | 0011_common_email_domains.sql | Pendaftaran *email* hanya dari penyedia umum |
+| 12 | 0012_email_change_domains.sql | Penggantian *email* hanya ke penyedia umum |
+Proyek Supabase yang baru tidak memberikan hak akses tabel kepada peran API secara otomatis. Karena itu, setiap hak akses ditulis secara eksplisit dan seminimal mungkin. Pengguna tidak memiliki hak mengubah tabel progres dan profil secara langsung. Semua perubahan dilakukan melalui fungsi *security definer* yang memeriksa aturan di dalam basis data. Fungsi dan *trigger* utama ditunjukkan pada {tab:fungsi}.
+@tab fungsi | Fungsi dan *trigger* basis data | 4.6,9.4
+| Fungsi atau *trigger* | Kegunaan |
+| record_item | Menyimpan bintang terbaik soal, menambah XP dari peningkatan, dan menyelesaikan bagian |
+| update_username, update_display_name | Mengubah *username* dan nama tampilan dengan batas 7 hari |
+| set_avatar, set_photo | Memilih avatar huruf atau foto |
+| username_available, has_password | Memeriksa ketersediaan *username* dan keberadaan *password* |
+| login_email | Mencari *email* dari *username*; hanya dapat dipanggil dengan *service role* |
+| on_auth_user_created | Membuat profil saat akun baru dibuat |
+| on_google_linked | Menghapus *password*, sesi, dan token lama saat Google pertama kali digabungkan |
+| on_auth_user_email_domain, on_auth_user_email_change | Menolak domain *email* yang tidak umum saat daftar dan saat mengganti *email* |
+Kode aplikasi juga dibuat tetap berjalan sebelum migrasi baru dijalankan. Jika kolom atau fungsi belum tersedia, kode memakai perilaku lama, sehingga aplikasi yang sudah terpasang tidak rusak selama migrasi belum dijalankan. Tabel yang terbentuk di Supabase ditunjukkan pada {fig:supabasetabel}.
+@fig supabasetabel | shot:34-supabase-tabel | Daftar tabel pada Supabase Table Editor | 14
+## 4.5 Implementasi Antarmuka
+Antarmuka disusun dengan Tailwind CSS 4. Token tema berada di berkas src/app/globals.css, yaitu warna hijau brand sebagai warna utama, font Nunito untuk teks Latin, dan font Amiri untuk teks Arab. Teks Arab ditampilkan dengan arah kanan ke kiri. Kelas tombol dan kolom formulir yang dipakai bersama dikumpulkan di berkas src/components/ui.ts agar tampilannya seragam. Setiap halaman yang membaca sesi pengguna dilengkapi berkas loading.tsx, karena aplikasi memakai opsi cacheComponents yang mewajibkan batas pemuatan untuk data yang dibaca saat permintaan berlangsung.
+Tata letak dibuat responsif agar nyaman dipakai di ponsel. Tampilan halaman Belajar dan layar latihan pada ponsel ditunjukkan pada {fig:hpbelajar} dan {fig:hplatihan}.
+@fig hpbelajar | shot:24-hp-belajar | Tampilan halaman Belajar pada ponsel | 7
+@fig hplatihan | shot:25-hp-latihan | Tampilan layar latihan pada ponsel | 7
+## 4.6 *Deployment*
+### 4.6.1 Uji Coba di Vercel
+Pada tahap uji coba, repositori GitHub dihubungkan ke Vercel. Setiap kali kode dikirim ke *branch* main, Vercel membangun dan memasang ulang aplikasi secara otomatis. Langkah yang dilakukan adalah sebagai berikut.
+1. Mengimpor repositori GitHub sebagai proyek baru di Vercel. *Framework* Next.js dikenali otomatis.
+1. Mengisi *environment variable* NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, dan SUPABASE_SERVICE_ROLE_KEY. Kunci *service role* sengaja tidak diberi awalan NEXT_PUBLIC_ agar tidak terkirim ke peramban.
+1. Menjalankan *build*. Skrip prebuild menyalin berkas WebAssembly onnxruntime ke public/ort dan mengunduh model ke public/models.
+1. Mendaftarkan alamat situs dan alamat *callback* di pengaturan URL Supabase Auth dan di OAuth *client* Google.
+Model berukuran sekitar 66 MB tidak dapat disimpan di Supabase Storage, karena paket gratisnya membatasi ukuran berkas 50 MB. Karena itu, model diunduh saat *build* dan disajikan oleh aplikasi sendiri dengan *header cache* permanen. Hasil *deployment* di Vercel ditunjukkan pada {fig:vercel}.
+@fig vercel | shot:30-vercel-deploy | *Deployment* BacaIQRA di Vercel | 14
+### 4.6.2 Produksi di VPS
+Untuk produksi, aplikasi dipasang di VPS dengan domain bacaiqra.my.id. Langkah yang dilakukan adalah sebagai berikut.
+1. Menyiapkan VPS [DATA BELUM TERSEDIA: penyedia, paket, dan versi sistem operasi] serta memasang Node.js, Git, PM2, dan Nginx.
+1. Meng-*clone* repositori ke folder /var/www/hijaiyah.
+1. Membuat berkas *environment* produksi dengan kunci Supabase, lalu menjalankan npm install dan npm run build.
+1. Menjalankan aplikasi dengan PM2 agar tetap hidup dan menyala kembali bila berhenti ({fig:pm2}).
+1. Mengonfigurasi Nginx sebagai *reverse proxy* dari domain bacaiqra.my.id ke aplikasi ({fig:nginx}).
+1. Mengarahkan DNS domain bacaiqra.my.id ke alamat IP VPS dan memasang sertifikat SSL/TLS dengan [DATA BELUM TERSEDIA: cara pemasangan SSL] ({fig:ssl}).
+1. Menambahkan alamat produksi ke pengaturan URL Supabase Auth dan OAuth *client* Google ({fig:supabaseauth}).
+Pada 6 Desember 2026, situs bacaiqra.my.id dapat diakses melalui HTTPS dan *header* Server-nya menunjukkan nginx/1.18.0 (Ubuntu). Situs uji coba di Vercel juga masih dapat diakses. Rincian konfigurasi PM2 dan Nginx dicantumkan pada Lampiran 2.
+@fig pm2 | shot:31-vps-pm2 | Aplikasi berjalan dengan PM2 di VPS | 14
+@fig nginx | shot:32-vps-nginx | Konfigurasi Nginx untuk bacaiqra.my.id | 14
+@fig ssl | shot:33-vps-ssl | Situs bacaiqra.my.id diakses melalui HTTPS | 14
+@fig supabaseauth | shot:35-supabase-auth | Penyedia Email dan Google pada Supabase Auth | 14
+## 4.7 Pengujian
+### 4.7.1 Pengujian Otomatis
+Pengujian otomatis dijalankan dengan perintah npm test. Logika murni diuji langsung, *Server Actions* diuji dengan klien Supabase tiruan (*mock*), dan seluruh migrasi SQL diuji pada PGlite, yaitu PostgreSQL yang berjalan di dalam Node.js, dengan skema auth dan storage tiruan. Dengan cara ini, RLS, hak akses, fungsi, dan *trigger* ikut teruji tanpa memakai basis data produksi. Tes yang memakai model asli dijalankan karena model tersedia di public/models. Hasil pengujian pada 6 Desember 2026 ditunjukkan pada {tab:tesotomatis}.
+@tab tesotomatis | Hasil pengujian otomatis | 6.6,2.2,2.6,2.6
+| Kelompok | Berkas | Kasus uji | Lulus |
+| Autentikasi dan akun | 10 | 90 | 90 |
+| Profil pengguna | 5 | 74 | 74 |
+| Materi dan kurikulum | 2 | 20 | 20 |
+| Pengenal suara dan penilaian | 4 | 33 | 33 |
+| Latihan, ujian, dan umpan balik | 7 | 45 | 45 |
+| Progres dan aturan permainan | 4 | 28 | 28 |
+| Mode coba tanpa akun | 4 | 28 | 28 |
+| Migrasi basis data (PGlite) | 1 | 108 | 108 |
+| **Jumlah** | **37** | **426** | **426** |
+Seluruh 426 kasus uji pada 37 berkas lulus. Pemeriksaan tipe dengan tsc dan pemeriksaan kode dengan ESLint juga selesai tanpa kesalahan. Tangkapan layar hasil pengujian ditunjukkan pada {fig:tes}.
+@fig tes | shot:36-tes-otomatis | Hasil pengujian otomatis | 14
+### 4.7.2 Pengujian *Black Box*
+Fitur yang membutuhkan peramban, mikrofon, dan layanan Google diuji dengan metode *black box* pada situs produksi. Skenario disusun berdasarkan kebutuhan fungsional pada {tab:fungsional}, termasuk masukan yang tidak valid. Perangkat yang dipakai saat pengujian adalah [DATA BELUM TERSEDIA: merek ponsel, laptop, peramban dan versinya]. Skenario dan hasilnya ditunjukkan pada {tab:blackbox}.
+@tab blackbox | Hasil pengujian *black box* | 0.9,2.4,2.8,2.8,2.6,2.5
+| No | Skenario | Langkah | Hasil yang diharapkan | Hasil aktual | Status |
+| 1 | Membuka halaman awal | Membuka bacaiqra.my.id | Halaman awal dan 11 level materi tampil | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 2 | Coba tanpa akun | Menekan tombol coba tanpa daftar | /coba menampilkan 2 bagian; bagian 2 terkunci | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 3 | Daftar dengan domain *email* tidak umum | Mengisi *email* nama@contoh.xyz | Pendaftaran ditolak dengan pesan penyedia *email* umum | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 4 | Daftar dengan *username* terlalu pendek | Mengisi *username* 2 huruf | Pesan "Username minimal 3 karakter." | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 5 | Daftar dengan data valid | Mengisi *username*, *email* Gmail, dan *password* 8 karakter atau lebih | Langsung masuk ke /belajar | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 6 | Masuk dengan *username* | Mengisi *username* dan *password* yang benar | Masuk ke /belajar | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 7 | Masuk dengan kapitalisasi *username* berbeda | Mengisi *username* dengan huruf besar/kecil lain | Ditolak dengan pesan data masuk salah | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 8 | Masuk dengan *password* salah | Mengisi *password* yang salah | Pesan bahwa *email*, *username*, atau *password* salah | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 9 | Masuk dengan Google | Menekan "Lanjutkan dengan Google" | Masuk ke /belajar | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 10 | Membuka /belajar tanpa masuk | Keluar, lalu membuka /belajar | Diarahkan ke /masuk | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 11 | Membuka bagian terkunci | Menekan kartu bergembok | Bagian tidak dapat dibuka | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 12 | Memutar contoh bacaan | Menekan tombol dengar contoh | Audio contoh berbunyi | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 13 | Izin mikrofon ditolak | Menolak izin mikrofon, lalu menekan tombol mikrofon | Pesan izin mikrofon ditolak | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 14 | Bacaan benar | Membaca sesuai contoh | Umpan balik "Benar!" | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 15 | Harakat salah | Membaca "bi" untuk بَ | Umpan balik "Belum tepat" | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 16 | Tidak bersuara | Menekan mikrofon dan diam | Umpan balik "Suara tidak terdengar" | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 17 | Benar pada percobaan pertama ujian | Menjawab benar sekali | Memperoleh 3 bintang | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 18 | Gagal 3 kali pada satu soal | Menjawab salah 3 kali | Tombol "Lewati dulu" muncul | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 19 | Akhir putaran dengan soal tersisa | Melewati satu soal, lalu menyelesaikan sisanya | Rangkuman soal yang belum benar tampil | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 20 | Semua soal benar | Menyelesaikan semua soal | "Bagian selesai!", XP bertambah, bagian berikutnya terbuka | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 21 | Melanjutkan ujian | Keluar di tengah ujian, lalu membuka bagian itu lagi | Tombol lanjutkan ujian tampil | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 22 | Mengganti nama tampilan | Mengganti nama di profil | Nama baru tampil di *header* | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 23 | Mengganti nama sebelum 7 hari | Mengganti nama lagi | Ditolak dengan tanggal boleh mengganti (WIB) | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 24 | Mengganti avatar | Memilih huruf, lalu mengunggah foto | Avatar berubah | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 25 | Mengganti *password* dengan *password* lama salah | Mengisi *password* lama yang salah | Pesan "Password lama salah." | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 26 | Hasil mode coba pindah ke akun | Menyelesaikan ujian di /coba, lalu mendaftar | Pemberitahuan hasil disimpan dan progres tampil | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+| 27 | Tampilan di ponsel | Membuka aplikasi di ponsel | Tampilan menyesuaikan layar dan tidak terpotong | [DATA BELUM TERSEDIA] | [DATA BELUM TERSEDIA] |
+Persentase skenario yang berhasil: [DATA BELUM TERSEDIA].
+## 4.8 Uji Pengguna
+Uji pengguna dengan kuesioner belum dilaksanakan dalam tugas akhir ini, sehingga tingkat kemudahan penggunaan dan kepuasan pengguna belum dapat dilaporkan. Uji coba yang telah dilakukan terbatas pada pengujian fungsi oleh penulis. Uji pengguna disarankan sebagai pengembangan berikutnya, misalnya dengan membagikan tautan bacaiqra.my.id kepada calon pengguna, lalu mengumpulkan jawaban kuesioner tentang kemudahan penggunaan, kejelasan umpan balik, dan kesesuaian hasil pemeriksaan dengan bacaan.
+## 4.9 Pembahasan
+Hasil implementasi menunjukkan bahwa seluruh kebutuhan fungsional pada {tab:fungsional} telah dibangun. Logika utamanya, yaitu kurikulum, penilaian bacaan, aturan bintang dan XP, pembukaan bertahap, alur ujian, mode coba, validasi akun, serta aturan basis data, lulus 426 kasus uji otomatis. Aplikasi juga telah terpasang dan dapat diakses di Vercel maupun di domain produksi bacaiqra.my.id. Hasil pengujian *black box* pada {tab:blackbox} akan melengkapi bukti bahwa fitur yang membutuhkan peramban dan mikrofon berjalan sesuai harapan.
+Selama pengembangan, beberapa kendala ditemui dan diatasi sebagai berikut.
+1. **Ukuran model melebihi batas Supabase Storage.** Model sekitar 66 MB melebihi batas berkas 50 MB, sehingga model diunduh saat *build*, disajikan oleh aplikasi, dan disimpan di *Cache Storage* peramban.
+1. **Derau dinilai sebagai bacaan bertanwin.** Peringkat per token membuat kandidat yang lebih panjang mengalahkan diam ketika ada derau latar. Peringkat diubah menjadi skor seluruh rekaman dengan penalti suara tambahan, dan deteksi suara berbasis energi ditambahkan.
+1. **Tabel tidak terlihat oleh aplikasi.** Proyek Supabase yang baru tidak memberikan hak akses tabel secara otomatis, sehingga semua hak akses ditulis eksplisit pada migrasi 0002.
+1. **Build gagal pada halaman yang membaca sesi.** Opsi cacheComponents mewajibkan batas pemuatan, sehingga setiap halaman tersebut diberi berkas loading.tsx.
+1. ***Callback* Google mengarah ke host yang salah.** Alamat *callback* diubah agar memakai host yang sedang dibuka pengguna.
+Implementasi akhir juga berbeda dari beberapa rencana awal dan contoh pada templat laporan. Pemeriksaan hukum tajwid dan mad belum dibangun dan masih berstatus "Segera hadir", sehingga materi yang diperiksa adalah huruf, harakat, dan tanwin. Umpan balik berupa panel teks dan tombol dengar ulang, tanpa efek suara. Mode yang tersedia adalah mode Belajar tanpa nilai dan mode Ujian dengan bintang dan XP. Pengguna mendaftar dengan *email* dan *password* atau Google, lalu masuk dengan *email* atau *username*. Selain itu, bagian "Cara pengecekan bacaan" pada berkas README proyek masih menjelaskan peringkat berdasarkan skor per token. Implementasi yang berlaku adalah peringkat berdasarkan skor seluruh rekaman, sedangkan skor per token hanya dipakai sebagai ambang penerimaan.
+Aplikasi ini juga masih memiliki keterbatasan. Akurasi pemeriksaan belum diukur dengan rekaman dari banyak pembaca, dan ambang ACCEPT_SCORE sebesar −3 masih berupa nilai awal. Data skor dan transkrip di tabel attempts telah disiapkan untuk menyetel ambang tersebut. Fitur lupa *password* belum tersedia, karena cara yang hanya mengandalkan alamat *email* tanpa verifikasi dapat dipakai untuk mengambil alih akun. Alamat *email* juga tidak diverifikasi, sehingga daftar domain umum hanya mencegah domain palsu, bukan alamat yang tidak ada. Terakhir, uji pengguna belum dilakukan.

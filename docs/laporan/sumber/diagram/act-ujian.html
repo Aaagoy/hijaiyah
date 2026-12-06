@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+const P = "#dcfce7", S = "#e0f2fe";
+draw(800, 1000, () => {
+  box(14, 12, 20, 20, "", { fill: P, rx: 4 }); text(42, 22, "Aktivitas pengguna", { anchor: "start", size: 14 });
+  box(200, 12, 20, 20, "", { fill: S, rx: 4 }); text(228, 22, "Aktivitas sistem", { anchor: "start", size: 14 });
+  const X = 230, R = 570;
+  const st = startNode(X, 55);
+  const s1 = act(X, 105, 300, 44, "Mengacak urutan soal putaran", { fill: S });
+  const p1 = act(X, 180, 300, 56, "Mendengarkan contoh (opsional),\nlalu membaca soal", { fill: P });
+  const s2 = act(X, 265, 300, 56, "Merekam ≤ 3,5 detik dan\nmemeriksa bacaan di peramban", { fill: S });
+  const d1 = diamond(X, 350, 140, 56, "Hasil?", { size: 14 });
+  const s3 = act(X, 450, 300, 72, "Menampilkan \"Benar!\",\nmenghitung bintang, menyimpan\nsoal (record_item)", { fill: S });
+  const s4 = act(R, 350, 290, 76, "Menampilkan \"Belum tepat\" dan\nbacaan yang terdengar, atau\n\"Suara tidak terdengar\"", { fill: S });
+  const d2 = diamond(R, 450, 170, 56, "Gagal ≥ 3 kali?", { size: 14 });
+  const s5 = act(R, 530, 290, 44, "Menampilkan tombol \"Lewati dulu\"", { fill: S });
+  const d3 = diamond(R, 615, 180, 64, "Pengguna\nmelewati soal?", { size: 14 });
+  const s6 = act(R, 705, 290, 44, "Soal dicatat belum benar", { fill: S });
+  const d4 = diamond(X, 705, 190, 70, "Masih ada soal\ndi putaran ini?", { size: 14 });
+  const d5 = diamond(X, 800, 190, 70, "Semua soal\nsudah benar?", { size: 14 });
+  const s7 = act(X, 900, 300, 56, "Menampilkan \"Bagian selesai!\" dan\nXP; bagian berikutnya terbuka", { fill: S });
+  const en = endNode(X, 975);
+  const s8 = act(R, 800, 290, 56, "Menampilkan rangkuman soal\nyang belum benar", { fill: S });
+  const p2 = act(R, 900, 290, 56, "Memilih \"Coba lagi\" untuk\nsoal yang tersisa", { fill: P });
+
+  path([[st.cx, st.b], [s1.cx, s1.t]]);
+  path([[s1.cx, s1.b], [p1.cx, p1.t]]);
+  path([[p1.cx, p1.b], [s2.cx, s2.t]]);
+  path([[s2.cx, s2.b], [d1.cx, d1.t]]);
+  path([[d1.cx, d1.b], [s3.cx, s3.t]], { label: "benar", dx: 26, size: 13 });
+  path([[d1.r, d1.cy], [s4.l, s4.cy]], { label: "belum tepat / diam", dy: -12, size: 13, bg: false });
+  path([[s4.cx, s4.b], [d2.cx, d2.t]]);
+  path([[d2.r, d2.cy], [745, d2.cy], [745, p1.cy], [p1.r, p1.cy]], { label: "tidak: coba lagi", at: 2, dy: -11, size: 13, bg: false });
+  path([[d2.cx, d2.b], [s5.cx, s5.t]], { label: "ya", dx: 14, size: 13 });
+  path([[s5.cx, s5.b], [d3.cx, d3.t]]);
+  path([[d3.r, d3.cy], [745, d3.cy], [745, d2.cy]], { head: "none", label: "tidak", at: 0, dy: -10, size: 13, bg: false });
+  path([[d3.cx, d3.b], [s6.cx, s6.t]], { label: "ya", dx: 14, size: 13 });
+  path([[s3.cx, s3.b], [d4.cx, d4.t]]);
+  path([[s6.l, s6.cy], [d4.r, d4.cy]]);
+  path([[d4.l, d4.cy], [30, d4.cy], [30, p1.cy], [p1.l, p1.cy]], { label: "ya: soal\nberikutnya", at: 0, dy: -20, size: 13, bg: false });
+  path([[d4.cx, d4.b], [d5.cx, d5.t]], { label: "tidak", dx: 22, size: 13 });
+  path([[d5.cx, d5.b], [s7.cx, s7.t]], { label: "ya", dx: 14, size: 13 });
+  path([[s7.cx, s7.b], [en.cx, en.t]]);
+  path([[d5.r, d5.cy], [s8.l, s8.cy]], { label: "tidak", dy: -11, size: 13, bg: false });
+  path([[s8.cx, s8.b], [p2.cx, p2.t]]);
+  path([[p2.r, p2.cy], [775, p2.cy], [775, s1.cy], [s1.r, s1.cy]], { label: "putaran baru", at: 2, dy: -11, size: 13, bg: false });
+});
+</script></body>

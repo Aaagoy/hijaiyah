@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+draw(800, 880, () => {
+  // Browser
+  group(10, 10, 780, 365, "Peramban pengguna (ponsel / laptop)", { fill: "#f0fdf4", stroke: "#16a34a", size: 15 });
+  const ui = box(30, 45, 470, 62, "Antarmuka Next.js / React\n(halaman, mode Belajar dan Ujian)", { size: 14 });
+  const ses = box(530, 45, 240, 62, "sessionStorage\n(hasil mode coba)", { size: 14 });
+  const mic = box(30, 150, 200, 62, "MediaRecorder\n(mikrofon, ≤ 3,5 detik)", { size: 14 });
+  const cache = box(570, 150, 200, 62, "Cache Storage\n(model, diunduh sekali)", { size: 14, fill: "#fef9c3" });
+  el("rect", { x: 30, y: 250, width: 740, height: 110, rx: 12, fill: "#fff", stroke: "#6b7280", "stroke-width": 1.5, "stroke-dasharray": "6 4" });
+  text(756, 266, "Web Worker", { anchor: "end", bold: true, size: 14 });
+  const pre = box(50, 283, 210, 62, "Deteksi suara, potong,\nnormalisasi, fbank", { size: 14 });
+  const ort = box(295, 283, 210, 62, "onnxruntime-web +\nmodel Zipformer (int8)", { size: 14, fill: "#dcfce7" });
+  const sc = box(540, 283, 210, 62, "Penilaian: target,\nkandidat keliru, diam", { size: 14 });
+  path([[pre.r, pre.cy], [ort.l, ort.cy]]);
+  path([[ort.r, ort.cy], [sc.l, sc.cy]]);
+  path([[ui.r, ui.cy], [ses.l, ses.cy]]);
+  path([[130, mic.t], [130, ui.b]], { tail: "arrow" });
+  path([[130, mic.b], [130, pre.t]], { label: "audio mono 16 kHz", dx: 72, dy: -8, size: 13 });
+  path([[cache.cx, cache.b], [cache.cx, 232], [ort.cx, 232], [ort.cx, ort.t]], { label: "memuat model", at: 1, dy: -10, size: 13 });
+
+  // Server
+  group(10, 430, 320, 365, "Server aplikasi (produksi: VPS)", { fill: "#f8fafc", stroke: "#64748b", size: 15 });
+  const nginx = box(30, 470, 280, 60, "Nginx 1.18.0\nHTTPS, reverse proxy", { size: 14 });
+  const pm2 = box(30, 565, 280, 46, "PM2 (process manager)", { size: 14 });
+  const next = box(30, 645, 280, 130, "Aplikasi Next.js 16\n• render halaman\n• Server Actions\n• proxy.ts (sesi, pengalihan)\n• berkas model + WASM ORT", { size: 14, fill: "#dcfce7" });
+  path([[nginx.cx, nginx.b], [pm2.cx, pm2.t]]);
+  path([[pm2.cx, pm2.b], [next.cx, next.t]]);
+  box(10, 815, 320, 54, "Uji coba: aplikasi yang sama\ndipasang di Vercel", { dash: "6 4", size: 14 });
+  path([[290, 375], [290, nginx.t]], { tail: "arrow", label: "HTTPS", dx: 34, size: 13 });
+
+  // Supabase
+  group(470, 430, 320, 365, "Supabase", { fill: "#f0f9ff", stroke: "#0284c7", size: 15 });
+  const auth = box(490, 470, 280, 60, "Auth\nemail + password, Google OAuth", { size: 14 });
+  const db = box(490, 555, 280, 115, "PostgreSQL + Row Level Security\nlevels, sublevels, items, profiles,\nitem_progress, sublevel_progress,\nattempts, fungsi record_item, dll.", { size: 14 });
+  box(490, 695, 280, 80, "Storage\naudio contoh (publik, diunduh\nlangsung oleh peramban)\ndan foto profil", { size: 14 });
+  const g = box(490, 815, 280, 54, "Google (penyedia OAuth)", { size: 14 });
+  path([[g.r, g.cy], [782, g.cy], [782, auth.cy], [auth.r, auth.cy]], { dash: "5 4", label: "OAuth", at: 1, dy: 12, size: 13 });
+  path([[next.r, 680], [auth.l, auth.cy]], { label: "sesi (cookie)", size: 13 });
+  path([[next.r, 730], [db.l, 630]], { label: "query, RPC\n(service role:\nlogin_email)", size: 13 });
+});
+</script></body>

@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><body><script src="lib.js"></script><script>
+draw(800, 870, () => {
+  group(160, 10, 630, 850, "Sistem BacaIQRA", { fill: "#fafafa", stroke: "#6b7280", size: 15 });
+  const A = 330, rx = 128, ry = 29, s = 14;
+  const u = {};
+  u[1] = ellipse(A, 72, rx, ry, "UC-01 Melihat halaman awal", { size: s });
+  u[2] = ellipse(A, 142, rx, ry, "UC-02 Mencoba tanpa akun", { size: s });
+  u[3] = ellipse(A, 212, rx, ry, "UC-03 Mendaftar", { size: s });
+  u[4] = ellipse(A, 282, rx, ry, "UC-04 Masuk", { size: s });
+  u[5] = ellipse(A, 385, rx, ry + 4, "UC-05 Melihat level\ndan bagian", { size: s });
+  u[10] = ellipse(A, 680, rx, ry, "UC-10 Mengelola profil", { size: s });
+  u[11] = ellipse(A, 752, rx, ry + 4, "UC-11 Mengelola\npassword dan email", { size: s });
+  u[12] = ellipse(A, 824, rx, ry - 3, "UC-12 Keluar", { size: s });
+  u[6] = ellipse(620, 400, 120, 32, "UC-06 Berlatih\nmode Belajar", { size: s });
+  u[7] = ellipse(620, 610, 120, 32, "UC-07 Mengerjakan\nmode Ujian", { size: s });
+  u[8] = ellipse(545, 505, 68, 36, "UC-08\nMendengarkan\ncontoh", { size: s });
+  u[9] = ellipse(695, 505, 68, 36, "UC-09\nMemeriksa\nbacaan", { size: s });
+
+  const pv = actor(75, 150, "Pengunjung");
+  const gg = actor(75, 330, "Google");
+  const pg = actor(75, 590, "Pengguna");
+  const assoc = (a, e, dy = 0) => path([[a.x + 24, a.y - 8], [e.cx - e.rx, e.cy + dy]], { head: "none" });
+  [1, 2, 3, 4].forEach((i) => assoc(pv, u[i]));
+  assoc(gg, u[3], 8);
+  assoc(gg, u[4], 8);
+  [5, 6, 7, 10, 11, 12].forEach((i) => assoc(pg, u[i]));
+
+  const inc = { dash: "6 4", head: "open", size: 13 };
+  path([[442, 128], [780, 128], [780, 610], [740, 610]], { ...inc, label: "«include»", at: 0, dx: 60, dy: -11 });
+  path([[442, 156], [620, 156], [620, 368]], { ...inc, label: "«include»", at: 1 });
+  path([[540, 469], [560, 428]], { ...inc, label: "«extend»", dx: -44 });
+  path([[540, 541], [560, 582]], { ...inc, label: "«extend»", dx: -44 });
+  path([[680, 428], [695, 469]], { ...inc, label: "«include»", dx: 46 });
+  path([[680, 582], [695, 541]], { ...inc, label: "«include»", dx: 46 });
+});
+</script></body>

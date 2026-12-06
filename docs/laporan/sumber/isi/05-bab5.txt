@@ -1,0 +1,14 @@
+#BAB V|PENUTUP
+## 5.1 Kesimpulan
+Berdasarkan hasil analisis, perancangan, implementasi, dan pengujian yang telah dilakukan, kesimpulan tugas akhir ini adalah sebagai berikut.
+1. Aplikasi web BacaIQRA telah dirancang dan dibangun dengan Next.js dan Supabase, dan dapat memeriksa bacaan huruf hijaiyah, harakat, dan tanwin di peramban pengguna. Model Zipformer dari @tilawa/core dijalankan dengan onnxruntime-web di *Web Worker*, lalu bacaan dibandingkan dengan bacaan target dan kandidat bacaan keliru melalui penyelarasan paksa. Rekaman suara tidak dikirim ke *server*; yang disimpan hanya skor dan transkrip. Logika pemeriksaan lulus pengujian otomatis, termasuk pengujian dengan model asli. Akurasinya terhadap suara banyak pembaca belum diukur.
+1. Materi disajikan bertahap dalam 9 level aktif, 50 bagian, dan 252 soal yang terbuka satu per satu. Mode Belajar memberikan kesempatan mencoba tanpa nilai, sedangkan mode Ujian memberikan bintang, XP, tombol lewati, dan rangkuman. Umpan balik menyatakan bacaan benar, belum tepat dengan menyebutkan bacaan yang terdengar beserta penjelasannya, atau suara tidak terdengar. Seluruh aturan tersebut lulus 426 kasus uji otomatis, sedangkan hasil pengujian *black box* pada perangkat nyata masih [DATA BELUM TERSEDIA].
+1. Aplikasi telah diimplementasikan secara *fullstack* dan data pengguna dilindungi oleh *Row Level Security*, fungsi basis data *security definer*, serta kunci *service role* yang hanya berada di *server*. Aplikasi telah dipasang di Vercel untuk uji coba dan di VPS dengan Nginx, PM2, dan HTTPS, sehingga dapat diakses publik melalui https://bacaiqra.my.id.
+## 5.2 Saran
+Saran untuk pengembangan BacaIQRA selanjutnya adalah sebagai berikut.
+1. Mengukur akurasi pemeriksaan dengan rekaman dari banyak pembaca, termasuk anak-anak, lalu menyetel ambang ACCEPT_SCORE berdasarkan data skor di tabel attempts.
+1. Melaksanakan uji pengguna dengan kuesioner untuk menilai kemudahan penggunaan dan kejelasan umpan balik.
+1. Melengkapi materi Hukum Tajwid dan Potongan Kata Al-Qur'an yang saat ini masih berstatus "Segera hadir".
+1. Menambahkan fitur lupa *password* yang aman, misalnya melalui masuk dengan Google, kode pemulihan, atau tautan atur ulang yang dikirim ke *email*.
+1. Menambahkan verifikasi *email* agar alamat yang tidak ada tidak dapat dipakai untuk mendaftar.
+1. Menambahkan fitur motivasi, seperti hari beruntun (*streak*) dan papan peringkat, serta mengembangkan versi *Progressive Web App* agar dapat dipasang di ponsel.
