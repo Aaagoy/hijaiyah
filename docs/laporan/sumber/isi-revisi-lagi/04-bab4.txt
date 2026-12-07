@@ -1,0 +1,66 @@
+#BAB IV|IMPLEMENTASI DAN PENGUJIAN
+## 4.1 Lingkungan Implementasi
+Lingkungan yang dipakai untuk membangun BacaIQRA ditunjukkan pada {tab:lingkungan}. Halaman dan *Server Actions* berada di src/app, komponen di src/components, dan logika inti berada di modul TypeScript murni di src/lib agar dapat diuji otomatis. Skema basis data ditulis dalam dua belas migrasi SQL.
+@tab lingkungan | Lingkungan implementasi | 4.4,9.6
+| Komponen | Spesifikasi |
+| *Runtime* | Node.js 24.19.0 dan npm 11.17.0 |
+| *Framework* | Next.js 16.4.6, React 19.3.0, TypeScript 5.9.3, Tailwind CSS 4.3.3 |
+| *Backend* | Supabase (Auth, PostgreSQL, Storage) |
+| Pengenal suara | @tilawa/core 0.4.0 (model Zipformer int8) dan onnxruntime-web 1.31.1 |
+| Pengujian | Vitest 5.1.1, PGlite 0.6.0, ESLint 9.39.5 |
+| Hosting | Vercel untuk uji coba; VPS dengan Nginx dan PM2 untuk produksi |
+## 4.2 Implementasi Fitur
+Tangkapan layar diambil dari aplikasi dengan kode yang sama dengan situs produksi bacaiqra.my.id. Pada gambar pemeriksaan bacaan, masukan mikrofon diganti dengan rekaman contoh milik aplikasi, sehingga hasilnya berasal dari pengenal suara yang sebenarnya.
+### 4.2.1 Halaman Awal, Akun, dan Beranda
+Halaman awal pada {fig:landing} menampilkan tombol coba dan daftar serta 11 level materi: 9 level aktif dengan 50 bagian dan 252 soal, ditambah 2 level "Segera hadir". Pengunjung dapat mencoba dua bagian pertama tanpa akun; hasilnya disimpan di sessionStorage dan dipindahkan ke akun setelah mendaftar. Pendaftaran hanya menerima *email* dari penyedia umum, dan aturan yang sama dipasang sebagai *trigger* di basis data. Halaman masuk menerima *email* atau *username*; *email* pemilik *username* dicari di *server*, sehingga tidak pernah dikirim ke peramban.
+@fig landing | shot:01-landing | Halaman awal BacaIQRA | 9
+Halaman /belajar pada {fig:beranda} menampilkan XP, level, dan kartu bagian yang terbuka satu per satu. Setelah memilih bagian, pengguna memilih mode Belajar atau Ujian ({fig:menukartu}(a)). Saat pertama kali dibuka, peramban mengunduh model sekitar 66 MB dan menyimpannya di *Cache Storage* ({fig:menukartu}(b)).
+@fig beranda | shot:07-belajar-beranda | Halaman Belajar dengan kartu bagian | 9
+@fig menukartu | shot:g-menu-kartu | Menu bagian (a) dan kartu mode Belajar saat pengenal suara dimuat (b) | 10
+### 4.2.2 Pemeriksaan Bacaan
+Rekaman paling lama 3,5 detik diubah menjadi audio mono 16 kHz, bagian yang bersuara dipotong, lalu model Zipformer menghasilkan peluang fonem untuk setiap *frame*. Bacaan target, semua kandidat bacaan keliru, dan kemungkinan diam diberi peringkat berdasarkan *log-likelihood* penyelarasan paksa pada seluruh rekaman. Bacaan dinyatakan benar jika target menjadi peringkat pertama dan skor per tokennya tidak kurang dari ambang ACCEPT_SCORE, yaitu −3; jika pemenangnya pun di bawah ambang, hasilnya "belum tepat" tanpa menyebut bacaan tertentu. Tiga jenis umpan balik ditunjukkan pada {fig:umpanbalik}; pada (b), rekaman huruf ت dibacakan pada soal ب dan dikenali sebagai huruf kembar yang tertukar.
+@fig umpanbalik | shot:g-umpan-balik | Umpan balik bacaan: (a) benar, (b) belum tepat, dan (c) suara tidak terdengar | 14
+### 4.2.3 Mode Ujian dan Profil
+Aturan bintang dan XP ditunjukkan pada {tab:aturan}. Aturan ini ditulis di src/lib/game/progression.ts dan di fungsi SQL record_item, dan keduanya dijaga tetap sama.
+@tab aturan | Aturan bintang dan XP | 4.0,10.0
+| Aturan | Ketentuan |
+| Bintang soal | Benar pada percobaan ke-1: 3 bintang; ke-2 sampai ke-4: 2 bintang; selanjutnya 1 bintang |
+| Bintang bagian | Rata-rata bintang soal dibulatkan ke bawah; yang disimpan adalah hasil terbaik |
+| XP | 10 XP untuk setiap bintang peningkatan |
+| Lewati soal | Tombol "Lewati dulu" muncul setelah 3 kali gagal |
+Setiap soal yang benar langsung disimpan melalui record_item ({fig:ujian}(a)), yang mengunci baris profil agar dua tab tidak memperoleh XP ganda. Setelah tiga kali gagal, tombol "Lewati dulu" muncul ({fig:ujian}(b)), dan soal yang dilewati ditampilkan pada rangkuman akhir putaran untuk diulang ({fig:ujian}(c)).
+@fig ujian | shot:g-ujian | Mode Ujian: (a) bintang setelah jawaban benar, (b) tombol lewati setelah tiga kali gagal, dan (c) rangkuman akhir putaran | 14
+Halaman profil pada {fig:profil} memungkinkan pengguna mengubah nama tampilan, *username*, dan avatar (dibatasi satu kali setiap 7 hari oleh basis data), serta *password* dan *email*. Tampilan dibuat responsif, seperti layar latihan pada ponsel di {fig:hplatihan}.
+@fig profil | shot:20-profil | Halaman profil | 9
+@fig hplatihan | shot:25-hp-latihan | Layar latihan pada ponsel | 4.2
+## 4.3 Basis Data dan *Deployment*
+Semua tabel memakai RLS dengan hak akses yang ditulis eksplisit. Pengguna tidak dapat mengubah progres dan profil secara langsung; semua perubahan melalui fungsi *security definer* seperti record_item, update_username, dan set_avatar yang memeriksa aturan di dalam basis data.
+Pada tahap uji coba, aplikasi dipasang otomatis di Vercel setiap ada *push* ke *branch* main. Skrip prebuild mengunduh model, karena model sekitar 66 MB melebihi batas berkas 50 MB Supabase Storage. Untuk produksi, aplikasi dibangun di VPS, dijalankan dengan PM2, dan dilayani Nginx sebagai *reverse proxy* dengan sertifikat SSL/TLS untuk domain bacaiqra.my.id.
+## 4.4 Pengujian
+Pengujian otomatis dijalankan dengan npm test. Logika murni diuji langsung, *Server Actions* diuji dengan klien Supabase tiruan, dan seluruh migrasi SQL diuji pada PGlite sehingga RLS, fungsi, dan *trigger* ikut teruji. Hasilnya ditunjukkan pada {tab:tesotomatis}.
+@tab tesotomatis | Hasil pengujian otomatis | 6.6,2.2,2.6,2.6
+| Kelompok | Berkas | Kasus uji | Lulus |
+| Autentikasi dan akun | 10 | 90 | 90 |
+| Profil pengguna | 5 | 74 | 74 |
+| Materi, pengenal suara, dan penilaian | 6 | 53 | 53 |
+| Latihan, ujian, progres, dan mode coba | 15 | 101 | 101 |
+| Migrasi basis data (PGlite) | 1 | 108 | 108 |
+| **Jumlah** | **37** | **426** | **426** |
+Fitur yang membutuhkan peramban, mikrofon, dan Google diuji dengan metode *black box* pada {tab:blackbox}.
+@tab blackbox | Skenario pengujian *black box* | 0.9,3.6,4.4,5.0
+| No | Skenario | Langkah | Hasil yang diharapkan |
+| 1 | Coba tanpa akun | Menekan tombol coba | /coba menampilkan 2 bagian |
+| 2 | Daftar dengan domain *email* tidak umum | Mengisi *email* nama@contoh.xyz | Ditolak dengan pesan penyedia *email* umum |
+| 3 | Masuk dengan *username* | Mengisi *username* dan *password* yang benar | Masuk ke /belajar |
+| 4 | Masuk dengan Google | Menekan "Lanjutkan dengan Google" | Masuk ke /belajar |
+| 5 | Membuka /belajar tanpa masuk | Membuka /belajar setelah keluar | Diarahkan ke /masuk |
+| 6 | Bacaan benar | Membaca sesuai contoh | Umpan balik "Benar!" |
+| 7 | Huruf atau harakat salah | Membaca "bi" untuk بَ | Umpan balik "Belum tepat" |
+| 8 | Tidak bersuara | Menekan mikrofon lalu diam | Umpan balik "Suara tidak terdengar" |
+| 9 | Gagal 3 kali pada satu soal | Menjawab salah 3 kali | Tombol "Lewati dulu" muncul |
+| 10 | Semua soal benar | Menyelesaikan semua soal | XP bertambah, bagian berikutnya terbuka |
+| 11 | Mengganti nama sebelum 7 hari | Mengganti nama tampilan dua kali | Ditolak dengan tanggal boleh mengganti |
+| 12 | Tampilan di ponsel | Membuka aplikasi di ponsel | Tampilan menyesuaikan layar |
+## 4.5 Pembahasan
+Seluruh kebutuhan fungsional telah dibangun, 426 kasus uji otomatis lulus, dan aplikasi dapat diakses di bacaiqra.my.id. Kendala utama adalah derau yang awalnya dinilai sebagai bacaan bertanwin, karena peringkat memakai skor rata-rata per token; peringkat lalu diubah menjadi skor seluruh rekaman dengan penalti suara tambahan dan deteksi suara berbasis energi. Kendala lain adalah ukuran model yang melebihi batas Supabase Storage dan tabel yang tidak terlihat aplikasi sebelum hak aksesnya ditulis eksplisit.
+Saat tangkapan layar diambil, rekaman contoh huruf ث (Tsa) milik aplikasi sendiri selalu dinilai "belum tepat", sehingga ujian bagian pertama tidak dapat diselesaikan dengan rekaman contoh saja. Temuan ini menunjukkan keterbatasan utama: akurasi pemeriksaan belum diukur dengan rekaman banyak pembaca, dan ambang −3 masih berupa nilai awal. Keterbatasan lainnya adalah belum adanya fitur lupa *password* dan uji pengguna.

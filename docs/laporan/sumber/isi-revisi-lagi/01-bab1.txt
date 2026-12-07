@@ -1,0 +1,14 @@
+#BAB I|PENDAHULUAN
+## 1.1 Latar Belakang
+Kemampuan membaca Al-Qur'an diawali dengan mengenal huruf hijaiyah beserta tanda bacanya, karena kekeliruan melafalkan satu huruf dapat mengubah makna kata (Fauzi, 2023). Pemula umumnya belajar bersama guru yang menyimak dan membetulkan bacaan. Ketika belajar sendiri melalui video atau aplikasi, pemula dapat mendengar contoh, tetapi tidak mendapat penilaian atas bacaannya. Aplikasi belajar huruf hijaiyah yang ada, baik berbasis web (Iklima & Yustiana, 2022) maupun Android (Daffa & Chrisnawati, 2022), juga belum memeriksa bacaan penggunanya.
+Di sisi lain, penelitian pengenalan suara untuk bacaan Arab terus berkembang (Gerhana dkk., 2022), dan ONNX Runtime Web memungkinkan model pembelajaran mesin dijalankan langsung di peramban (ONNX Runtime, t.t.). Dengan demikian, bacaan dapat diperiksa di perangkat pengguna tanpa *server* khusus dan tanpa mengirim rekaman suara. Berdasarkan hal tersebut, penulis membangun BacaIQRA, aplikasi web gratis untuk berlatih membaca huruf hijaiyah, harakat, dan tanwin yang memeriksa bacaan dengan model Zipformer dari proyek Tilawa (yazinsai, t.t.).
+## 1.2 Rumusan Masalah
+1. Bagaimana membangun aplikasi web yang memeriksa bacaan huruf hijaiyah, harakat, dan tanwin secara otomatis di peramban?
+1. Bagaimana menyajikan materi bertahap dan umpan balik yang jelas untuk latihan mandiri?
+1. Bagaimana mengamankan data pengguna dan memasang aplikasi agar dapat diakses publik?
+## 1.3 Batasan Masalah
+1. Materi mencakup 28 huruf hijaiyah, harakat fathah, kasrah, dan dhammah, serta tanwin; hukum tajwid belum tersedia.
+1. Bacaan per soal dibandingkan dengan bacaan target dan daftar bacaan keliru yang telah ditentukan; makhraj tidak dinilai terpisah.
+1. Pengenalan suara memakai model berlisensi nonkomersial NPL-1.2, sehingga aplikasi disediakan gratis.
+## 1.4 Tujuan dan Manfaat
+Tujuan tugas akhir ini adalah membangun aplikasi web yang memeriksa bacaan di peramban tanpa mengirim rekaman suara, menyajikan materi bertahap dengan umpan balik yang menjelaskan kesalahan, serta memasangnya dengan data pengguna yang terlindungi di domain bacaiqra.my.id. Bagi pengguna, aplikasi ini menjadi sarana latihan mandiri; bagi penulis, proyek ini menjadi penerapan materi Pelatihan Fullstack Developer dari analisis hingga *deployment*.

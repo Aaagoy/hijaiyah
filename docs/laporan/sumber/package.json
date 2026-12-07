@@ -4,7 +4,9 @@
   "type": "module",
   "description": "Pembangun berkas Laporan Tugas Akhir BacaIQRA (DOCX dan PDF)",
   "scripts": {
-    "build": "node build-laporan.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File update-word.ps1"
+    "build": "node build-laporan.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File update-word.ps1",
+    "build:revisi": "node build-laporan.mjs --isi isi-revisi --out Laporan-Revisi-TA-BacaIQRA.docx --sampul-ringkas --daftar-polos && powershell -NoProfile -ExecutionPolicy Bypass -File update-word.ps1 -Name Laporan-Revisi-TA-BacaIQRA.docx -DaftarPolos",
+    "build:revisi-lagi": "node build-laporan.mjs --isi isi-revisi-lagi --out Laporan-Revisi-Lagi-TA-BacaIQRA.docx --sampul-ringkas --daftar-polos && powershell -NoProfile -ExecutionPolicy Bypass -File update-word.ps1 -Name Laporan-Revisi-Lagi-TA-BacaIQRA.docx -DaftarPolos"
   },
   "dependencies": {
     "docx": "9.16.2",

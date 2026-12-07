@@ -1,0 +1,29 @@
+#BAB III|ANALISIS DAN PERANCANGAN SISTEM
+## 3.1 Metode Pengembangan dan Analisis Sistem
+BacaIQRA dikembangkan dengan metode *Agile* dalam tujuh iterasi antara 25 November dan 6 Desember 2026. Setiap iterasi diawali dengan rancangan fitur dan rencana implementasi, dilanjutkan dengan menulis pengujian lebih dahulu, pengkodean hingga semua pengujian lulus, lalu rilis dan uji coba langsung di situs. Masukan dari uji coba menjadi bahan iterasi berikutnya; fitur coba tanpa akun, misalnya, ditambahkan karena banyak calon pengguna enggan membuat akun hanya untuk mencoba.
+Pada sistem yang berjalan, guru menyimak bacaan murid satu per satu, sehingga latihan di luar jam belajar tidak ada yang memeriksa dan kemajuan tidak tercatat. Sistem yang diusulkan menyimak bacaan dan memberikan umpan balik langsung di peramban, menyimpan setiap soal yang benar, dan membuka bagian berikutnya setelah semua soal benar. Sistem ini tidak menggantikan guru, karena pemeriksaannya terbatas pada huruf, harakat, dan tanwin.
+## 3.2 Analisis Kebutuhan
+Kebutuhan fungsional BacaIQRA ditunjukkan pada {tab:fungsional}.
+@tab fungsional | Kebutuhan fungsional | 1.4,10.0,2.6
+| Kode | Kebutuhan | Aktor |
+| F-01 | Melihat halaman awal dan mencoba dua bagian pertama tanpa akun | Pengunjung |
+| F-02 | Mendaftar dan masuk dengan *email*, *username*, atau Google | Pengunjung |
+| F-03 | Melihat level dan bagian beserta status terkunci, terbuka, dan bintang | Pengguna |
+| F-04 | Memutar contoh bacaan dan merekam bacaan melalui mikrofon | Pengguna, Pengunjung |
+| F-05 | Memeriksa bacaan di peramban dengan umpan balik benar, belum tepat, atau suara tidak terdengar | Sistem |
+| F-06 | Berlatih dalam mode Belajar dan mengerjakan mode Ujian dengan bintang | Pengguna, Pengunjung |
+| F-07 | Menyimpan soal yang benar, menghitung XP, dan membuka bagian berikutnya | Sistem |
+| F-08 | Mengubah nama tampilan, *username*, avatar, *password*, dan *email* | Pengguna |
+Kebutuhan nonfungsionalnya adalah privasi (rekaman suara tidak dikirim atau disimpan), keamanan data (semua tabel memakai RLS dan perubahan data hanya melalui fungsi basis data), tampilan responsif berbahasa Indonesia dengan teks Arab dari kanan ke kiri, serta biaya rendah tanpa *server* GPU.
+## 3.3 Arsitektur Sistem
+Arsitektur BacaIQRA ditunjukkan pada {fig:arsitektur}. Peramban menampilkan antarmuka dan menjalankan pemeriksaan bacaan di *Web Worker*; model disimpan di *Cache Storage* setelah diunduh satu kali, sehingga hanya skor dan transkrip yang dikirim ke *server*. Pada produksi, Nginx di VPS meneruskan permintaan HTTPS ke aplikasi Next.js yang dijalankan PM2, sedangkan Supabase menyediakan autentikasi, basis data PostgreSQL, dan penyimpanan audio contoh serta foto profil.
+@fig arsitektur | diagram:arsitektur | Arsitektur sistem BacaIQRA | 11
+## 3.4 Perancangan UML
+*Use case diagram* pada {fig:usecase} memiliki tiga aktor: Pengunjung yang belum masuk, Pengguna yang sudah masuk, dan Google sebagai penyedia autentikasi. Pengunjung dapat mencoba tanpa akun, mendaftar, dan masuk, sedangkan Pengguna dapat berlatih, mengerjakan ujian, dan mengelola profil.
+@fig usecase | diagram:usecase | *Use case diagram* BacaIQRA | 11
+*Activity diagram* pada {fig:actujian} memperlihatkan alur mode Ujian: percabangan hasil pemeriksaan, pemberian bintang, tombol lewati setelah tiga kali gagal, dan rangkuman di akhir putaran.
+@fig actujian | diagram:act-ujian | *Activity diagram* pemeriksaan bacaan pada mode Ujian | 11
+## 3.5 Perancangan Basis Data
+Rancangan basis data ditunjukkan pada {fig:erd}. Tabel levels, sublevels, dan items menyimpan materi; profiles terhubung satu-satu dengan auth.users milik Supabase Auth; item_progress dan sublevel_progress menyimpan bintang terbaik; dan attempts mencatat skor serta transkrip setiap percobaan tanpa rekaman suara.
+@fig erd | diagram:erd | *Entity Relationship Diagram* BacaIQRA | 11
+Antarmuka dirancang untuk pemula, termasuk anak-anak: tombol besar, teks pendek berbahasa Indonesia, warna hijau sebagai warna utama, dan huruf Arab besar dengan font Amiri. Halaman awal, /coba, /daftar, dan /masuk dapat dibuka pengunjung, sedangkan /belajar dan /profil hanya untuk pengguna yang sudah masuk.

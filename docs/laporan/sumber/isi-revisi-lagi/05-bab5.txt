@@ -1,0 +1,9 @@
+#BAB V|PENUTUP
+## 5.1 Kesimpulan
+1. Aplikasi web BacaIQRA telah dibangun dengan Next.js dan Supabase dan dapat memeriksa bacaan huruf hijaiyah, harakat, dan tanwin di peramban pengguna dengan model Zipformer, tanpa mengirim rekaman suara ke *server*. Akurasinya terhadap suara banyak pembaca belum diukur.
+1. Materi disajikan bertahap dalam 9 level aktif, 50 bagian, dan 252 soal, dengan mode Belajar tanpa nilai dan mode Ujian yang memberikan bintang, XP, tombol lewati, dan rangkuman, serta umpan balik yang menjelaskan hasil bacaan.
+1. Data pengguna dilindungi RLS dan fungsi *security definer*, aplikasi lulus 426 kasus uji otomatis, dan dapat diakses publik melalui https://bacaiqra.my.id.
+## 5.2 Saran
+1. Mengukur akurasi pemeriksaan dengan rekaman banyak pembaca, termasuk anak-anak, lalu menyetel ambang ACCEPT_SCORE dari data di tabel attempts, dimulai dari huruf yang sulit dikenali seperti ث.
+1. Melaksanakan uji pengguna dengan kuesioner untuk menilai kemudahan penggunaan dan kejelasan umpan balik.
+1. Melengkapi materi Hukum Tajwid dan Potongan Kata Al-Qur'an yang masih berstatus "Segera hadir", serta menambahkan fitur lupa *password* yang aman.

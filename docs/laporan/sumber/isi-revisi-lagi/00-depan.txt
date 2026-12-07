@@ -1,0 +1,12 @@
+# KATA PENGANTAR
+Puji syukur penulis panjatkan ke hadirat Allah SWT atas rahmat dan karunia-Nya sehingga Laporan Tugas Akhir berjudul "BacaIQRA: Aplikasi Web Latihan Pelafalan Huruf Hijaiyah Berbasis Next.js dan Supabase" dapat diselesaikan sebagai salah satu syarat kelulusan Pelatihan Berbasis Kompetensi Kejuruan Fullstack Developer di BPVP Padang. Penulis mengucapkan terima kasih kepada:
+1. Kepala BPVP Padang, [DATA BELUM TERSEDIA: nama], yang telah menyelenggarakan pelatihan ini.
+1. Koordinator Kejuruan Teknologi Informasi dan Komunikasi, [DATA BELUM TERSEDIA: nama], atas arahan selama pelatihan.
+1. Instruktur pembimbing, [DATA BELUM TERSEDIA: nama], atas bimbingan teknis selama pengerjaan proyek.
+1. Teman-teman peserta pelatihan Fullstack Developer atas dukungan dan masukan selama pelatihan.
+1. Keluarga penulis atas doa dan dukungan yang diberikan.
+Penulis menyadari laporan ini masih memiliki kekurangan, sehingga kritik dan saran yang membangun sangat diharapkan. Semoga laporan ini bermanfaat bagi pembaca.
+@sign Padang, [DATA BELUM TERSEDIA: tanggal] 2026|Penulis||||Yoga Pratama Fajri
+# ABSTRAK
+@abstract Belajar membaca huruf hijaiyah umumnya memerlukan guru yang menyimak bacaan, sehingga pemula yang belajar mandiri tidak mengetahui apakah bacaannya sudah benar. Proyek ini membangun BacaIQRA, aplikasi web gratis untuk berlatih membaca huruf hijaiyah, harakat, dan tanwin dengan pemeriksaan bacaan otomatis. Aplikasi dikembangkan dengan metode *Agile* menggunakan Next.js, TypeScript, dan Supabase. Pemeriksaan bacaan berjalan sepenuhnya di peramban: rekaman mikrofon diolah model Zipformer dari pustaka @tilawa/core melalui onnxruntime-web, lalu dibandingkan dengan bacaan target dan bacaan keliru yang mungkin, sehingga suara pengguna tidak dikirim ke *server*. Materi terdiri atas 9 level, 50 bagian, dan 252 soal, dilengkapi mode Belajar, mode Ujian dengan bintang dan XP, mode coba tanpa akun, serta profil pengguna. Seluruh 426 kasus uji otomatis lulus, dan aplikasi telah dipasang di bacaiqra.my.id. Akurasi pemeriksaan masih perlu diukur dengan rekaman dari lebih banyak pembaca.
+@keywords huruf hijaiyah; pengenalan suara; Next.js; Supabase

@@ -1,0 +1,16 @@
+#BAB II|LANDASAN TEORI
+## 2.1 Huruf Hijaiyah, Harakat, dan Tanwin
+Huruf hijaiyah adalah abjad bahasa Arab yang menjadi bahan awal belajar membaca Al-Qur'an. Beberapa huruf hanya dibedakan oleh titik, misalnya ب, ت, dan ث, sehingga mudah tertukar (Fauzi, 2023). Harakat adalah tanda vokal pendek: fathah dibaca a, kasrah dibaca i, dan dhammah dibaca u. Tanwin menambahkan bunyi n, yaitu "an", "in", dan "un". Hukum tajwid dipelajari setelah bunyi dasar ini dikuasai (Faturrahman dkk., 2026).
+## 2.2 Teknologi Web
+Next.js adalah *framework* berbasis React yang menyediakan *App Router*, *Server Components*, dan *Server Actions* untuk aplikasi *full-stack* (Vercel, t.t.). TypeScript menambahkan pengetikan statis pada JavaScript (Microsoft, t.t.). Supabase adalah *Backend as a Service* yang menyediakan PostgreSQL, autentikasi, dan penyimpanan berkas (Bariah dkk., 2025). *Row Level Security* (RLS) membatasi baris yang dapat diakses setiap pengguna melalui kebijakan basis data (PostgreSQL Global Development Group, t.t.).
+## 2.3 Pengenalan Suara di Peramban
+Pengenalan suara otomatis mengubah suara menjadi rangkaian simbol bunyi. Gerhana dkk. (2022) mengenali pelafalan 28 huruf hijaiyah dengan CNN dengan akurasi terbaik 62,45%, yang menunjukkan bahwa mengenali bunyi pendek masih menantang. Model yang dilatih dengan *Connectionist Temporal Classification* (CTC) menghasilkan peluang setiap simbol untuk setiap *frame* audio, sehingga kecocokan rekaman dengan suatu bacaan dapat dihitung melalui penyelarasan paksa (Graves dkk., 2006). Zipformer adalah *encoder* yang cepat dan hemat memori (Yao dkk., 2024), dan pustaka @tilawa/core menyediakan model Zipformer2-CTC berukuran sekitar 66 MB (yazinsai, t.t.). Model dijalankan dengan ONNX Runtime Web di dalam *Web Worker* agar antarmuka tetap responsif (Mozilla, t.t.).
+## 2.4 *Deployment*, Metode, dan Pengujian
+Aplikasi dipasang di Vercel untuk uji coba dan di VPS untuk produksi, dengan PM2 menjaga aplikasi tetap berjalan (PM2, t.t.) dan Nginx sebagai *reverse proxy* (Nginx, t.t.). Pengembangan memakai metode *Agile* yang iteratif (Beck dkk., 2001), dan rancangan digambarkan dengan UML (Wayahdi & Ruziq, 2023). Pengujian *black box* menguji fungsi dari masukan dan keluaran tanpa melihat kode (Mulyati dkk., 2022), sedangkan pengujian otomatis dijalankan dengan Vitest (Vitest, t.t.). Unsur gamifikasi seperti bintang dan poin dipakai untuk menjaga motivasi belajar (Zafar dkk., 2022).
+## 2.5 Penelitian Terkait
+Perbandingan dengan penelitian terdahulu ditunjukkan pada {tab:terkait}.
+@tab terkait | Penelitian terkait | 1.0,3.0,4.0,5.4
+| No | Penulis (Tahun) | Persamaan | Perbedaan dengan BacaIQRA |
+| 1 | Iklima & Yustiana (2022) | Aplikasi web belajar huruf hijaiyah | Tanpa pemeriksaan bacaan |
+| 2 | Gerhana dkk. (2022) | Mendeteksi pelafalan huruf hijaiyah | Berupa model CNN, belum aplikasi siap pakai |
+| 3 | Daffa & Chrisnawati (2022) | Media belajar huruf hijaiyah untuk anak | Berbasis Android, tanpa pemeriksaan bacaan |

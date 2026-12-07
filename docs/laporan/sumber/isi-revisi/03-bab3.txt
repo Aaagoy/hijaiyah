@@ -1,0 +1,59 @@
+#BAB III|ANALISIS DAN PERANCANGAN SISTEM
+## 3.1 Metode Pengembangan
+BacaIQRA dikembangkan dengan metode *Agile* dalam tujuh iterasi antara 25 November dan 6 Desember 2026. Setiap iterasi menghasilkan satu fitur yang langsung dapat dicoba di situs yang sudah berjalan, melalui langkah berikut.
+1. **Rancangan fitur.** Kebutuhan, pilihan solusi, dan alasannya ditulis dalam dokumen rancangan.
+1. **Rencana implementasi.** Rancangan dipecah menjadi langkah-langkah kecil.
+1. **Pengujian lebih dahulu.** Kode uji untuk logika baru ditulis dan dipastikan gagal sebelum kode fiturnya dibuat.
+1. **Pengkodean dan pemeriksaan.** Kode ditulis hingga seluruh pengujian lulus, lalu diperiksa dengan typecheck, ESLint, dan *build*.
+1. **Rilis dan uji coba.** Kode dikirim ke GitHub, aplikasi dipasang ulang, lalu fitur dicoba langsung di situs.
+Masukan dari uji coba dan presentasi kemajuan menjadi bahan iterasi berikutnya. Fitur coba tanpa akun, misalnya, ditambahkan setelah presentasi karena banyak calon pengguna enggan membuat akun hanya untuk mencoba.
+## 3.2 Analisis Sistem Berjalan dan Sistem Usulan
+Saat ini, pemula belajar bersama guru di TPA, masjid, atau rumah dengan buku seperti Iqra. Guru menyimak bacaan murid satu per satu dan membetulkan kesalahan. Keterbatasannya, waktu latihan bergantung pada jadwal guru, latihan di luar jam belajar tidak ada yang memeriksa, dan kemajuan belajar tidak tercatat secara terukur.
+Sistem yang diusulkan adalah aplikasi web yang menyimak bacaan dan memberikan umpan balik langsung. Pengunjung dapat mencoba dua bagian pertama tanpa akun, atau mendaftar untuk menyimpan progres. Setiap bagian materi menyediakan mode Belajar tanpa penilaian dan mode Ujian dengan bintang. Bacaan diperiksa di peramban, setiap soal yang benar disimpan, dan bagian berikutnya terbuka setelah semua soal benar. Sistem ini tidak menggantikan guru, karena pemeriksaannya terbatas pada huruf, harakat, dan tanwin.
+## 3.3 Analisis Kebutuhan
+Kebutuhan fungsional BacaIQRA ditunjukkan pada {tab:fungsional}.
+@tab fungsional | Kebutuhan fungsional | 1.4,10.0,2.6
+| Kode | Kebutuhan | Aktor |
+| F-01 | Melihat halaman awal dan daftar level materi | Pengunjung |
+| F-02 | Mencoba dua bagian pertama tanpa akun, lalu memindahkan hasilnya ke akun setelah mendaftar | Pengunjung |
+| F-03 | Mendaftar dengan *username*, *email* dari penyedia umum, dan *password*, atau dengan Google | Pengunjung |
+| F-04 | Masuk dengan *email* atau *username*, atau dengan Google | Pengunjung |
+| F-05 | Melihat level dan bagian beserta status terkunci, terbuka, dan bintang | Pengguna |
+| F-06 | Memutar contoh bacaan dan merekam bacaan melalui mikrofon | Pengguna, Pengunjung |
+| F-07 | Memeriksa bacaan di peramban dengan umpan balik benar, belum tepat, atau suara tidak terdengar | Sistem |
+| F-08 | Berlatih dalam mode Belajar tanpa penilaian | Pengguna, Pengunjung |
+| F-09 | Mengerjakan mode Ujian dengan bintang, tombol lewati, rangkuman, dan ujian yang dapat dilanjutkan | Pengguna, Pengunjung |
+| F-10 | Menyimpan soal yang benar, menghitung XP, dan membuka bagian berikutnya | Sistem |
+| F-11 | Mengubah nama tampilan, *username*, avatar, *password*, dan *email* | Pengguna |
+| F-12 | Mencatat skor dan transkrip setiap percobaan tanpa menyimpan rekaman suara | Sistem |
+Kebutuhan nonfungsionalnya adalah sebagai berikut.
+1. **Privasi.** Rekaman suara diolah di perangkat pengguna dan tidak dikirim atau disimpan.
+1. **Keamanan data.** Semua tabel memakai RLS; progres, XP, dan profil hanya dapat diubah melalui fungsi basis data; kunci *service role* hanya berada di *server*.
+1. **Akses dan tampilan.** Aplikasi diakses melalui HTTPS, responsif di ponsel dan laptop, berbahasa Indonesia, dan menampilkan teks Arab dari kanan ke kiri.
+1. **Biaya.** Aplikasi gratis tanpa *server* GPU; model cukup diunduh satu kali per peramban.
+## 3.4 Arsitektur Sistem
+Arsitektur BacaIQRA ditunjukkan pada {fig:arsitektur}. Sistem terdiri atas peramban pengguna, *server* aplikasi Next.js, dan layanan Supabase.
+@fig arsitektur | diagram:arsitektur | Arsitektur sistem BacaIQRA | 12
+Peramban menampilkan antarmuka dan menjalankan pemeriksaan bacaan. Rekaman mikrofon diolah di *Web Worker* oleh model Zipformer, dan berkas model disimpan di *Cache Storage* setelah diunduh satu kali, sehingga hanya skor dan transkrip yang dikirim ke *server*. Pada produksi, Nginx di VPS menerima permintaan HTTPS dan meneruskannya ke aplikasi Next.js yang dijalankan PM2. Supabase Auth mengelola akun dan sesi, PostgreSQL menyimpan materi dan data pengguna dengan RLS, dan Storage menyimpan audio contoh serta foto profil.
+## 3.5 Perancangan UML
+*Use case diagram* BacaIQRA ditunjukkan pada {fig:usecase}. Aktornya adalah Pengunjung yang belum masuk, Pengguna yang sudah masuk, dan Google sebagai penyedia autentikasi. Pengunjung dapat melihat halaman awal, mencoba tanpa akun, mendaftar, dan masuk, sedangkan Pengguna dapat berlatih, mengerjakan ujian, dan mengelola profil.
+@fig usecase | diagram:usecase | *Use case diagram* BacaIQRA | 12
+*Activity diagram* pemeriksaan bacaan pada mode Ujian ditunjukkan pada {fig:actujian}. Diagram ini memperlihatkan percabangan hasil pemeriksaan, pemberian bintang, tombol lewati setelah tiga kali gagal, dan rangkuman di akhir putaran.
+@fig actujian | diagram:act-ujian | *Activity diagram* pemeriksaan bacaan pada mode Ujian | 12
+*Sequence diagram* pada {fig:sequence} memperlihatkan bahwa rekaman suara hanya diproses di peramban, sedangkan *server* hanya menerima skor, transkrip, dan bintang.
+@fig sequence | diagram:sequence | *Sequence diagram* pemeriksaan bacaan dan penyimpanan hasil | 12
+## 3.6 Perancangan Basis Data
+Rancangan basis data digambarkan dengan *Entity Relationship Diagram* pada {fig:erd}, dan fungsi setiap tabel diringkas pada {tab:struktur}. Tabel profiles terhubung satu-satu dengan tabel auth.users milik Supabase Auth.
+@fig erd | diagram:erd | *Entity Relationship Diagram* BacaIQRA | 12
+@tab struktur | Ringkasan tabel basis data | 3.0,10.0
+| Tabel | Isi utama |
+| levels | Level materi: kunci, urutan, judul, deskripsi, dan status "Segera hadir" |
+| sublevels | Bagian dalam level, termasuk penanda trial untuk mode coba |
+| items | Soal: tulisan Arab, bacaan Latin, fonem target, penjelasan, kandidat bacaan keliru (jsonb), dan lokasi audio contoh |
+| profiles | *Username*, nama tampilan, XP, avatar atau foto, penanda *tester*, dan waktu perubahan untuk batas 7 hari |
+| item_progress | Bintang terbaik setiap soal per pengguna |
+| sublevel_progress | Bintang terbaik dan waktu selesai setiap bagian per pengguna |
+| attempts | Catatan percobaan: mode, urutan, status, bacaan yang terdengar, skor, dan transkrip |
+## 3.7 Perancangan Antarmuka
+Antarmuka dirancang untuk pemula, termasuk anak-anak: tombol besar, teks pendek berbahasa Indonesia, warna hijau sebagai warna utama, huruf Arab besar dengan font Amiri, dan kartu sebagai wadah setiap bagian. Struktur navigasi halaman ditunjukkan pada {fig:navigasi}. Halaman awal, /coba, /daftar, dan /masuk dapat dibuka pengunjung, sedangkan /belajar dan /profil hanya untuk pengguna yang sudah masuk.
+@fig navigasi | diagram:navigasi | Struktur navigasi halaman BacaIQRA | 12

@@ -45,7 +45,18 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const laporanDir = path.dirname(here);
-const OUT = path.join(laporanDir, "Laporan-TA-BacaIQRA.docx");
+// Options: --isi <folder in sumber/> (default isi), --out <file name in docs/laporan/> (default Laporan-TA-BacaIQRA.docx),
+// --sampul-ringkas (cover without the logo box, participant number and batch lines),
+// --daftar-polos (lists of figures and tables laid out like the table of contents: no hanging indent;
+// run update-word.ps1 with -DaftarPolos too, which removes the bold caption labels from those lists).
+const arg = (name) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const ISI_DIR = path.join(here, arg("--isi") ?? "isi");
+const OUT = path.join(laporanDir, arg("--out") ?? "Laporan-TA-BacaIQRA.docx");
+const COMPACT_COVER = process.argv.includes("--sampul-ringkas");
+const PLAIN_LISTS = process.argv.includes("--daftar-polos");
 // Screenshots (and logo.png for the cover) are looked up in these folders, first match wins.
 const SHOT_DIRS = [path.join(laporanDir, "screenshot"), path.resolve(laporanDir, "../../../laporan-ta/screenshot")];
 const FIG_DIR = path.join(here, "gambar");
@@ -64,10 +75,10 @@ const ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
 // ---------- Parsing ----------
 
 function parse() {
-  const files = fs.readdirSync(path.join(here, "isi")).filter((f) => f.endsWith(".txt")).sort();
+  const files = fs.readdirSync(ISI_DIR).filter((f) => f.endsWith(".txt")).sort();
   const blocks = [];
   for (const file of files) {
-    const lines = fs.readFileSync(path.join(here, "isi", file), "utf8").replace(/\r/g, "").split("\n");
+    const lines = fs.readFileSync(path.join(ISI_DIR, file), "utf8").replace(/\r/g, "").split("\n");
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const where = `${file}:${i + 1}`;
@@ -442,14 +453,14 @@ function cover() {
     line("BacaIQRA: APLIKASI WEB LATIHAN PELAFALAN HURUF HIJAIYAH BERBASIS NEXT.JS DAN SUPABASE", { bold: true, size: 28, before: 720 }),
     line("Diajukan sebagai salah satu syarat kelulusan Pelatihan Berbasis Kompetensi Kejuruan Fullstack Developer", { before: 480 }),
     logoFile ? imageParagraph(logoFile, 4.5, { spacing: { before: 960, after: 960 }, keepNext: false }) : line("", { before: 1000 }),
-    ...(logoFile ? [] : [placeholderBox("[DATA BELUM TERSEDIA: logo lembaga]", 4.5, 4.5)]),
-    line("Disusun oleh:", { before: logoFile ? 0 : 1200 }),
+    ...(logoFile || COMPACT_COVER ? [] : [placeholderBox("[DATA BELUM TERSEDIA: logo lembaga]", 4.5, 4.5)]),
+    line("Disusun oleh:", { before: logoFile ? 0 : COMPACT_COVER ? 3000 : 1200 }),
     line("Yoga Pratama Fajri", { bold: true, before: 120 }),
-    line("", { children: [new TextRun("Nomor Peserta: "), ph("[DATA BELUM TERSEDIA]")] }),
-    line("KEMENTERIAN KETENAGAKERJAAN REPUBLIK INDONESIA", { bold: true, before: 2100 }),
+    ...(COMPACT_COVER ? [] : [line("", { children: [new TextRun("Nomor Peserta: "), ph("[DATA BELUM TERSEDIA]")] })]),
+    line("KEMENTERIAN KETENAGAKERJAAN REPUBLIK INDONESIA", { bold: true, before: COMPACT_COVER ? 3000 : 2100 }),
     line("BALAI PELATIHAN VOKASI DAN PRODUKTIVITAS (BPVP) PADANG", { bold: true }),
     line("KEJURUAN TEKNOLOGI INFORMASI DAN KOMUNIKASI \u2013 FULLSTACK DEVELOPER", { bold: true }),
-    line("", { children: [new TextRun({ text: "ANGKATAN ", bold: true }), ph("[DATA BELUM TERSEDIA]")] }),
+    ...(COMPACT_COVER ? [] : [line("", { children: [new TextRun({ text: "ANGKATAN ", bold: true }), ph("[DATA BELUM TERSEDIA]")] })]),
     line("2026", { bold: true }),
   ];
 }
@@ -709,7 +720,7 @@ function build() {
         toc("TOC1", "toc 1", 0, { run: { bold: true } }),
         toc("TOC2", "toc 2", 284),
         toc("TOC3", "toc 3", 567),
-        toc("TableofFigures", "table of figures", 1276, { hanging: 1276 }),
+        PLAIN_LISTS ? toc("TableofFigures", "table of figures", 0) : toc("TableofFigures", "table of figures", 1276, { hanging: 1276 }),
       ],
     },
     numbering: {

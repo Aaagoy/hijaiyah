@@ -1,0 +1,26 @@
+#BAB I|PENDAHULUAN
+## 1.1 Latar Belakang
+Kemampuan membaca Al-Qur'an diawali dengan mengenal huruf hijaiyah beserta tanda bacanya. Tahap ini penting karena kekeliruan melafalkan satu huruf dapat mengubah makna kata dalam bahasa Arab (Fauzi, 2023), dan ketepatan bunyi setiap huruf menjadi dasar sebelum mempelajari hukum bacaan dalam ilmu tajwid (Faturrahman dkk., 2026).
+Pada tahap awal, pemula, termasuk anak-anak, umumnya belajar bersama guru yang menyimak bacaan dan langsung membetulkan kesalahan. Cara ini efektif, tetapi bergantung pada ketersediaan guru. Ketika belajar sendiri melalui video, buku, atau aplikasi, pemula dapat mendengarkan contoh bacaan, tetapi tidak mendapat penilaian apakah bacaannya sudah benar. Aplikasi belajar huruf hijaiyah yang telah dikembangkan, baik berbasis web (Iklima & Yustiana, 2022) maupun Android (Daffa & Chrisnawati, 2022), berfokus pada penyajian materi dan belum memeriksa bacaan penggunanya.
+Di sisi lain, penelitian pengenalan suara untuk bacaan Arab terus berkembang (Gerhana dkk., 2022; Aminudin dkk., 2024), dan ONNX Runtime Web memungkinkan model pembelajaran mesin dijalankan langsung di peramban (ONNX Runtime, t.t.). Dengan teknologi ini, bacaan dapat diperiksa di perangkat pengguna tanpa *server* khusus, dan rekaman suara tidak perlu dikirim ke mana pun. Hal ini penting bagi aplikasi yang sasarannya mencakup anak-anak.
+Berdasarkan kondisi tersebut, penulis membangun BacaIQRA, aplikasi web gratis untuk berlatih membaca huruf hijaiyah, harakat, dan tanwin secara bertahap. Pengguna mendengarkan contoh, membaca melalui mikrofon, lalu menerima umpan balik, misalnya "Kamu membaca bi, seharusnya ba". Pemeriksaan dilakukan di peramban dengan model Zipformer dari proyek Tilawa (yazinsai, t.t.), sedangkan bintang dan XP dipakai sebagai unsur gamifikasi untuk menjaga motivasi belajar (Zafar dkk., 2022).
+## 1.2 Rumusan Masalah
+1. Bagaimana merancang dan membangun aplikasi web yang dapat memeriksa bacaan huruf hijaiyah, harakat, dan tanwin secara otomatis di peramban pengguna?
+1. Bagaimana menyajikan materi bertahap dan umpan balik yang jelas agar pemula dapat berlatih secara mandiri?
+1. Bagaimana mengimplementasikan, mengamankan data pengguna, dan memasang aplikasi agar dapat diakses publik?
+## 1.3 Batasan Masalah
+1. Materi yang aktif mencakup nama 28 huruf hijaiyah, harakat fathah, kasrah, dan dhammah, serta tanwin fathatain, kasratain, dan dhammatain. Hukum tajwid dan potongan kata Al-Qur'an masih berstatus "Segera hadir".
+1. Pemeriksaan dilakukan per soal berupa satu huruf atau satu suku kata, dengan membandingkan bacaan terhadap bacaan target dan daftar bacaan keliru yang telah ditentukan. Makhraj dan sifat huruf tidak dinilai secara terpisah.
+1. Aplikasi berbasis web dan membutuhkan peramban yang mendukung mikrofon melalui HTTPS.
+1. Pengenalan suara memakai model Zipformer dari pustaka @tilawa/core yang berlisensi nonkomersial NPL-1.2, sehingga aplikasi disediakan secara gratis.
+1. Autentikasi dan penyimpanan data memakai Supabase, dengan pendaftaran melalui *email* dan *password* atau akun Google.
+## 1.4 Tujuan
+1. Membangun aplikasi web yang memeriksa bacaan huruf hijaiyah, harakat, dan tanwin secara otomatis di peramban tanpa mengirim rekaman suara ke *server*.
+1. Menyajikan materi bertahap dengan mode Belajar dan mode Ujian serta umpan balik yang menjelaskan letak kesalahan bacaan.
+1. Mengimplementasikan aplikasi secara *fullstack* dengan data pengguna yang terlindungi, lalu memasangnya di domain bacaiqra.my.id.
+## 1.5 Manfaat
+1. Bagi pengguna, BacaIQRA menjadi sarana latihan mandiri yang dapat dipakai kapan saja dengan umpan balik langsung.
+1. Bagi penulis, proyek ini menjadi penerapan nyata materi Pelatihan Fullstack Developer, dari analisis kebutuhan hingga *deployment*.
+1. Bagi BPVP Padang, proyek ini dapat menjadi contoh karya peserta dan rujukan bagi angkatan berikutnya.
+## 1.6 Sistematika Penulisan
+Bab I berisi latar belakang, rumusan masalah, batasan, tujuan, dan manfaat. Bab II membahas teori dan teknologi yang mendasari aplikasi. Bab III menguraikan analisis kebutuhan dan perancangan sistem. Bab IV menyajikan implementasi, *deployment*, dan hasil pengujian. Bab V berisi kesimpulan dan saran.
